@@ -1,0 +1,22 @@
+# Secrets: never commit these
+.env
+*.env
+!.env.example
+
+# IDE settings
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# backend/ and frontend/ will have their own .gitignore (generated with the projects)
+
+# Design documents are kept locally only
+docs/
