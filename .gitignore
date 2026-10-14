@@ -16,7 +16,7 @@ Thumbs.db
 # Logs
 *.log
 
-# backend/ and frontend/ will have their own .gitignore (generated with the projects)
+# backend/ and frontend/ will have their own .gitignore
 
 # Design documents are kept locally only
 docs/
