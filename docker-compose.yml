@@ -1,0 +1,52 @@
+# Development services. Values come from the ".env" file next to this one.
+#   Start the database:   docker compose up -d postgres
+#   Apply migrations:     docker compose run --rm flyway migrate
+name: ordermanagement
+
+services:
+  postgres:
+    image: postgres:18
+    container_name: om-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      # Read by database/init/01-create-app-user.sh on the first start
+      DB_APP_USER: ${DB_APP_USER}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD}
+    ports:
+      # Only reachable from this computer, not from the network
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    volumes:
+      # Since PostgreSQL 18 the volume is mounted on /var/lib/postgresql (not .../data)
+      - postgres-data:/var/lib/postgresql
+      # Scripts run once, when the volume is empty
+      - ./database/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Runs the same migrations Spring Boot will run, without starting the backend.
+  # The "tools" profile keeps it out of "docker compose up".
+  flyway:
+    image: flyway/flyway:12.4.0
+    profiles: ["tools"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      FLYWAY_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      FLYWAY_USER: ${POSTGRES_USER}
+      FLYWAY_PASSWORD: ${POSTGRES_PASSWORD}
+      FLYWAY_PLACEHOLDERS_APP_USER: ${DB_APP_USER}
+      FLYWAY_PLACEHOLDERS_FOUNDER_FIRST_NAME: ${FOUNDER_FIRST_NAME}
+      FLYWAY_PLACEHOLDERS_FOUNDER_LAST_NAME: ${FOUNDER_LAST_NAME}
+      FLYWAY_PLACEHOLDERS_FOUNDER_EMAIL: ${FOUNDER_EMAIL}
+      FLYWAY_PLACEHOLDERS_FOUNDER_PASSWORD_HASH: ${FOUNDER_PASSWORD_HASH}
+    volumes:
+      - ./backend/ordermanagement/src/main/resources/db/migration:/flyway/sql:ro
+
+volumes:
+  postgres-data:
