@@ -7,7 +7,6 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.Instant;
-import java.time.LocalDateTime;
 
 @Entity
 @Getter
@@ -26,7 +25,7 @@ public class User {
     private Role role;
 
     @Enumerated(EnumType.STRING)
-    private Status status = Status.INVITED;
+    private UserStatus status = UserStatus.INVITED;
 
     @CreationTimestamp
     private Instant createdAt;

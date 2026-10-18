@@ -1,6 +1,6 @@
 package net.bouroumana.ordermanagement.user;
 
-public enum Status {
+public enum UserStatus {
     ACTIVE,
     INVITED,
     INACTIVE
