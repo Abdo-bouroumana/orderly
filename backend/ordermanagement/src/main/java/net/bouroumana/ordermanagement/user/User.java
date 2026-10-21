@@ -19,7 +19,7 @@ public class User {
     private String firstName;
     private String lastName;
     private String email;
-    private String passwordHash; // it will be null will invited
+    private String passwordHash; // it will be null while invited
 
     @Enumerated(EnumType.STRING)
     private Role role;
