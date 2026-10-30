@@ -1,6 +1,6 @@
 package net.bouroumana.ordermanagement.token;
 
 public enum TokenType {
-    INVITED,
+    INVITE,
     RESET
 }

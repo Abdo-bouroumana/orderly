@@ -35,7 +35,7 @@ public class ReturnRequest {
     private Instant decidedAt;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id")
+     @JoinColumn(name = "decided_by")
     private User decidedBy;
 
 }

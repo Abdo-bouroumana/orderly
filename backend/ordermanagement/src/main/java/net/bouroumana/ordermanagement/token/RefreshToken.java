@@ -16,6 +16,7 @@ import java.util.UUID;
 @Table(name = "refresh_tokens")
 public class RefreshToken {
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -24,7 +25,7 @@ public class RefreshToken {
 
     private String tokenHash;
 
-    private UUID family_id;
+    private UUID familyId;
 
     @CreationTimestamp
     private Instant createdAt;

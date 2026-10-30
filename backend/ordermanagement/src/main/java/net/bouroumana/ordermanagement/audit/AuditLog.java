@@ -31,12 +31,12 @@ public class AuditLog {
 
     private Long targetId;
 
-    private String ip_address;
+    private String ipAddress;
 
     @CreationTimestamp
     private Instant createdAt;
 
     @JdbcTypeCode(SqlTypes.JSON)
-    private Map<String, String> details;
+    private Map<String, Object> details;
 
 }
