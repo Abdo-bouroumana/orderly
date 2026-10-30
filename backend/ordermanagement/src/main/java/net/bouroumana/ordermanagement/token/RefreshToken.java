@@ -29,7 +29,7 @@ public class RefreshToken {
     @CreationTimestamp
     private Instant createdAt;
 
-    private Instant expiredAt;
+    private Instant expiresAt;
 
     private Instant usedAt;
 
