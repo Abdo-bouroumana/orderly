@@ -12,6 +12,7 @@ import java.time.Instant;
 @Entity
 @Getter
 @Setter
+@Table(name = "return_requests")
 public class ReturnRequest {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -23,6 +24,7 @@ public class ReturnRequest {
 
     private String reason;
 
+    @Enumerated(EnumType.STRING)
     private ReturnRequestStatus status =  ReturnRequestStatus.PENDING;
 
     private String adminComment;

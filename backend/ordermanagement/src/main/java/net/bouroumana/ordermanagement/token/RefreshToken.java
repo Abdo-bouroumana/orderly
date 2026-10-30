@@ -13,6 +13,7 @@ import java.util.UUID;
 @Entity
 @Getter
 @Setter
+@Table(name = "refresh_tokens")
 public class RefreshToken {
     @Id
     private Long id;

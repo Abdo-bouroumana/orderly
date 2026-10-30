@@ -5,23 +5,29 @@ import lombok.Getter;
 import lombok.Setter;
 import net.bouroumana.ordermanagement.user.User;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import java.util.Map;
 
 import java.time.Instant;
 
 @Entity
 @Getter
 @Setter
+@Table(name = "audit_log")
 public class AuditLog {
     @Id
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id")
+    @JoinColumn(name = "actor_id")
     private User actor;
 
     private String action;
 
-    private String targetType;
+    @Enumerated(EnumType.STRING)
+    private AuditTargetType targetType;
 
     private Long targetId;
 
@@ -30,6 +36,7 @@ public class AuditLog {
     @CreationTimestamp
     private Instant createdAt;
 
-
+    @JdbcTypeCode(SqlTypes.JSON)
+    private Map<String, String> details;
 
 }

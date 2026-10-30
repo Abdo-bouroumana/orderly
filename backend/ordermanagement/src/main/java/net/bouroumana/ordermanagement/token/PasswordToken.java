@@ -11,6 +11,7 @@ import java.time.Instant;
 @Entity
 @Getter
 @Setter
+@Table(name = "password_tokens")
 public class PasswordToken {
     @Id
     private Long id;
@@ -19,8 +20,10 @@ public class PasswordToken {
     @JoinColumn(name = "user_id")
     private User user;
 
-    private TokenType tokenType;
+    @Enumerated(EnumType.STRING)
+    private TokenType type;
 
+//    @JoinColumn(name = "token_hash")
     private String tokenHash;
 
     @CreationTimestamp

@@ -18,7 +18,10 @@ public class Order {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String title;
-    private OrderStatus status;
+    @Enumerated(EnumType.STRING)
+    private OrderStatus status = OrderStatus.PENDING;
+
+    @Enumerated(EnumType.STRING)
     private OrderType type;
 
     private Integer quantity;
@@ -29,7 +32,7 @@ public class Order {
     private Instant createdAt;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id")
+    @JoinColumn(name = "created_by")
     private User createdBy;
 
     @UpdateTimestamp
@@ -38,7 +41,7 @@ public class Order {
     private Instant cancelledAt;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id")
+    @JoinColumn(name = "cancelled_by")
     private User cancelledBy;
 
     private String cancelReason;
