@@ -18,6 +18,7 @@ import java.time.Instant;
 @Table(name = "audit_log")
 public class AuditLog {
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
