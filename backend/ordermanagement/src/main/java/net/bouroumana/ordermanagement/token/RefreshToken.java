@@ -5,7 +5,6 @@ import lombok.Getter;
 import lombok.Setter;
 import net.bouroumana.ordermanagement.user.User;
 import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.Fetch;
 
 import java.time.Instant;
 import java.util.UUID;

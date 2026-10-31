@@ -24,7 +24,6 @@ public class PasswordToken {
     @Enumerated(EnumType.STRING)
     private TokenType type;
 
-//    @JoinColumn(name = "token_hash")
     private String tokenHash;
 
     @CreationTimestamp
