@@ -6,10 +6,10 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
-public class Config {
+public class OpenApiConfig {
 
     @Bean
-    OpenAPI OpenApiConfig(){
+    OpenAPI api(){
         return new OpenAPI().info(new Info()
                 .title("Order Management system APIs")
                 .version("v1")
