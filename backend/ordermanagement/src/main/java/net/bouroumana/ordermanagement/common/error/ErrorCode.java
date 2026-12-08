@@ -3,10 +3,7 @@ package net.bouroumana.ordermanagement.common.error;
 import lombok.Getter;
 import org.springframework.http.HttpStatus;
 
-/**
- * Every error the API can return (docs/api-contract.md, section 1.7).
- * The title is a short headline shown to the user; the specifics go in the detail.
- */
+
 @Getter
 public enum ErrorCode {
     // 400

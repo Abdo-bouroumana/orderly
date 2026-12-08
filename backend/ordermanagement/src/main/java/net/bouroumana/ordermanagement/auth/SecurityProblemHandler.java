@@ -20,7 +20,6 @@ public class SecurityProblemHandler implements AuthenticationEntryPoint, AccessD
         this.resolver = resolver;
     }
 
-
     @Override
     public void commence(HttpServletRequest request, HttpServletResponse response,
                          AuthenticationException authException) {
