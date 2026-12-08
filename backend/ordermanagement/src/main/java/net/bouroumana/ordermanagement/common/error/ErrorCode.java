@@ -17,7 +17,6 @@ public enum ErrorCode {
 
     // 403
     ACCESS_DENIED(HttpStatus.FORBIDDEN, "Access denied"),
-    CSRF_INVALID(HttpStatus.FORBIDDEN, "Invalid security token"),
     OWN_ORDER(HttpStatus.FORBIDDEN, "Not allowed on your own order"),
     OWN_ACCOUNT(HttpStatus.FORBIDDEN, "Not allowed on your own account"),
     FOUNDER_PROTECTED(HttpStatus.FORBIDDEN, "Founder account is protected"),
