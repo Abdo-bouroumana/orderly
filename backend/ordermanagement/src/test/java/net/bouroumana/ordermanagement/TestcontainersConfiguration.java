@@ -7,10 +7,6 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 import org.testcontainers.utility.MountableFile;
 
-/**
- * Throwaway PostgreSQL for the tests, set up like the real one:
- * Flyway migrates as the owner, the application runs as the restricted account.
- */
 @TestConfiguration(proxyBeanMethods = false)
 class TestcontainersConfiguration {
 
