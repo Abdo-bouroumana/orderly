@@ -38,6 +38,9 @@ class TestcontainersConfiguration {
 			registry.add("spring.flyway.placeholders.founder_last_name", () -> "Founder");
 			registry.add("spring.flyway.placeholders.founder_email", () -> "founder@test.local");
 			registry.add("spring.flyway.placeholders.founder_password_hash", () -> "$2a$10$not-a-real-hash-only-for-tests");
+
+			// Fixed test key (37 bytes in Base64): it signs only test tokens
+			registry.add("app.jwt.secret", () -> "dGVzdC1zZWNyZXQtdGhhdC1pcy1hdC1sZWFzdC0zMi1ieXRlcw==");
 		};
 	}
 
