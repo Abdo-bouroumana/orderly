@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+    private final PasswordLinkService passwordLinkService;
     private final RefreshTokenCookie refreshTokenCookie;
 
     @PostMapping("/login")
@@ -40,6 +41,26 @@ public class AuthController {
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, refreshTokenCookie.create(result.refreshToken()).toString())
                 .body(result.body());
+    }
+
+    /** Always 202, whether or not the email exists (AUTH-05). */
+    @PostMapping("/forgot-password")
+    public ResponseEntity<Void> forgotPassword(@Valid @RequestBody PasswordRequests.Forgot request) {
+        passwordLinkService.requestReset(request.email());
+        return ResponseEntity.accepted().build();
+    }
+
+    /** Before the user types anything: "Welcome Ali, choose your password", or "this link has expired". */
+    @PostMapping("/token/check")
+    public PasswordRequests.TokenInfo checkToken(@Valid @RequestBody PasswordRequests.TokenCheck request) {
+        return passwordLinkService.check(request.token());
+    }
+
+    /** Invitation or reset: the token says which. */
+    @PostMapping("/set-password")
+    public ResponseEntity<Void> setPassword(@Valid @RequestBody PasswordRequests.SetPassword request) {
+        passwordLinkService.setPassword(request.token(), request.newPassword());
+        return ResponseEntity.noContent().build();
     }
 
     /** Always 204: even without a valid session, the browser's cookie is cleared. */

@@ -1,5 +1,6 @@
 # Development services. Values come from the ".env" file next to this one.
 #   Start the database:   docker compose up -d postgres
+#   Start the mail server: docker compose up -d mailpit   (emails at http://localhost:8025)
 #   Apply migrations:     docker compose run --rm flyway migrate
 name: ordermanagement
 
@@ -47,6 +48,15 @@ services:
       FLYWAY_PLACEHOLDERS_FOUNDER_PASSWORD_HASH: ${FOUNDER_PASSWORD_HASH}
     volumes:
       - ./backend/ordermanagement/src/main/resources/db/migration:/flyway/sql:ro
+
+  # Development mail server: catches every email the backend sends (nothing reaches a real inbox).
+  # Read them at http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.34.0
+    container_name: om-mailpit
+    ports:
+      - "127.0.0.1:${MAIL_PORT:-1025}:1025"   # SMTP, used by the backend
+      - "127.0.0.1:8025:8025"                  # web interface
 
 volumes:
   postgres-data:

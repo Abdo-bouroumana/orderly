@@ -11,14 +11,8 @@ import net.bouroumana.ordermanagement.user.UserStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.Base64;
-import java.util.HexFormat;
 import java.util.UUID;
 
 /**
@@ -31,9 +25,6 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class RefreshTokenService {
-
-    private static final SecureRandom RANDOM = new SecureRandom();
-    private static final int TOKEN_BYTES = 32;   // 256 random bits
 
     private final RefreshTokenRepository refreshTokenRepository;
     private final SessionProperties sessionProperties;
@@ -123,23 +114,10 @@ public class RefreshTokenService {
     }
 
     private static String newRandomToken() {
-        byte[] bytes = new byte[TOKEN_BYTES];
-        RANDOM.nextBytes(bytes);
-        // URL-safe Base64: only letters, digits, "-" and "_", all allowed in a cookie
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        return SecureTokens.newToken();
     }
 
-    /**
-     * SHA-256, not BCrypt: the token is 256 random bits, so it can't be guessed and needs
-     * no slow hash; and the same token always gives the same hash, so it can be looked up.
-     */
     private static String hash(String rawToken) {
-        try {
-            byte[] digest = MessageDigest.getInstance("SHA-256")
-                    .digest(rawToken.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(digest);   // 64 characters: token_hash VARCHAR(64)
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 is not available", e);   // every JVM has it
-        }
+        return SecureTokens.hash(rawToken);
     }
 }

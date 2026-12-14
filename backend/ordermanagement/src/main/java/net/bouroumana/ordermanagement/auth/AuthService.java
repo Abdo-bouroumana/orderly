@@ -113,6 +113,29 @@ public class AuthService {
         return new RefreshResult(body, rotation.refreshToken());
     }
 
+    /**
+     * AUTH-07, AUTH-09: change my own password. Every session of the user ends, on every
+     * device; this device gets a new session straight away, so the user stays logged in here.
+     */
+    @Transactional
+    public RefreshResult changePassword(AuthenticatedUser me, PasswordRequests.Change request) {
+        User user = userRepository.findById(me.id()).orElseThrow();
+        if (user.getPasswordHash() == null
+                || !passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+            throw new BusinessException(ErrorCode.WRONG_CURRENT_PASSWORD, "Your current password is wrong.");
+        }
+        PasswordRules.check("newPassword", request.newPassword(), user.getEmail());
+
+        user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        refreshTokenService.revokeAllSessions(user);
+        IssuedRefreshToken refreshToken = refreshTokenService.startSession(user);
+        AccessToken accessToken = jwtService.createAccessToken(user);
+        auditService.record(user, AuditAction.PASSWORD_CHANGED, AuditTargetType.USER, user.getId(), null);
+
+        TokenResponse body = new TokenResponse(accessToken.value(), accessToken.expiresAt(), refreshToken.expiresAt());
+        return new RefreshResult(body, refreshToken);
+    }
+
     /** Ends the session of this refresh token. Without a token there is nothing to end. */
     @Transactional
     public void logout(String rawRefreshToken) {
