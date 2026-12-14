@@ -61,7 +61,9 @@ class SecurityRulesTest {
 	@Test
 	@WithMockUser(roles = "ADMIN")
 	void adminReachesAdmin() throws Exception {
-		mockMvc.perform(get("/api/admin/users"))
+		// A URL with no endpoint: 404 proves security let the request through.
+		// (Real admin endpoints need a real AuthenticatedUser, see JwtAuthenticationTest.)
+		mockMvc.perform(get("/api/admin/not-an-endpoint"))
 				.andExpect(status().isNotFound());
 	}
 

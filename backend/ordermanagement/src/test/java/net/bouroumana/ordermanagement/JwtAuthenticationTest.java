@@ -141,9 +141,8 @@ class JwtAuthenticationTest {
 	void adminTokenReachesAdmin() throws Exception {
 		User founder = userRepository.findById(FOUNDER_ID).orElseThrow();
 
-		// No admin endpoint yet: 404 means security let the request through
 		mockMvc.perform(get("/api/admin/users").header(HttpHeaders.AUTHORIZATION, bearer(founder)))
-				.andExpect(status().isNotFound());
+				.andExpect(status().isOk());
 	}
 
 	@Test
@@ -155,7 +154,7 @@ class JwtAuthenticationTest {
 		userRepository.saveAndFlush(user);
 
 		mockMvc.perform(get("/api/admin/users").header(HttpHeaders.AUTHORIZATION, header))
-				.andExpect(status().isNotFound());
+				.andExpect(status().isOk());
 	}
 
 	// --- The filter never blocks public URLs -------------------------------

@@ -2,6 +2,7 @@ package net.bouroumana.ordermanagement;
 
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 import org.springframework.test.context.DynamicPropertyRegistrar;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
@@ -22,6 +23,20 @@ class TestcontainersConfiguration {
 						"/docker-entrypoint-initdb.d/01-create-app-user.sh")
 				.withEnv("DB_APP_USER", APP_USER)
 				.withEnv("DB_APP_PASSWORD", APP_PASSWORD);
+	}
+
+	/** Replaces the application's clock (@Primary wins over TimeConfig's), so tests can move time. */
+	@Bean
+	@Primary
+	MutableClock testClock() {
+		return new MutableClock();
+	}
+
+	/** Replaces SMTP: emails are kept in memory, so tests can read the links in them. */
+	@Bean
+	@Primary
+	RecordingEmailSender testEmailSender() {
+		return new RecordingEmailSender();
 	}
 
 	@Bean

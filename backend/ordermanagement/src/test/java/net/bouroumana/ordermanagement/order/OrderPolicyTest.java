@@ -1,0 +1,142 @@
+package net.bouroumana.ordermanagement.order;
+
+import net.bouroumana.ordermanagement.auth.AuthenticatedUser;
+import net.bouroumana.ordermanagement.common.error.BusinessException;
+import net.bouroumana.ordermanagement.common.error.ErrorCode;
+import net.bouroumana.ordermanagement.user.Role;
+import net.bouroumana.ordermanagement.user.User;
+import org.junit.jupiter.api.Test;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+
+import static net.bouroumana.ordermanagement.order.OrderAction.CANCEL;
+import static net.bouroumana.ordermanagement.order.OrderAction.CONFIRM;
+import static net.bouroumana.ordermanagement.order.OrderAction.DELIVER;
+import static net.bouroumana.ordermanagement.order.OrderAction.EDIT;
+import static net.bouroumana.ordermanagement.order.OrderAction.REQUEST_RETURN;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+/** Unit test: every rule of OrderPolicy, with a clock fixed at NOW. No Spring, no database. */
+class OrderPolicyTest {
+
+	private static final Instant NOW = Instant.parse("2026-10-10T12:00:00Z");
+	private static final long OWNER_ID = 7L;
+	private static final AuthenticatedUser ADMIN = new AuthenticatedUser(3L, Role.ADMIN);
+	private static final AuthenticatedUser ADMIN_WHO_OWNS_IT = new AuthenticatedUser(OWNER_ID, Role.ADMIN);
+
+	private final OrderPolicy policy = new OrderPolicy(Clock.fixed(NOW, ZoneOffset.UTC));
+
+	// --- The owner -------------------------------------------------------------
+
+	@Test
+	void ownerCanEditAndCancelAPendingOrder() {
+		assertThat(policy.ownerActions(order(OrderStatus.PENDING), false)).containsExactly(EDIT, CANCEL);
+	}
+
+	@Test
+	void ownerCanOnlyCancelAConfirmedOrder() {
+		assertThat(policy.ownerActions(order(OrderStatus.CONFIRMED), false)).containsExactly(CANCEL);
+	}
+
+	@Test
+	void ownerCanDoNothingWithACancelledOrder() {
+		assertThat(policy.ownerActions(order(OrderStatus.CANCELLED), false)).isEmpty();
+	}
+
+	@Test
+	void deliveredProductCanBeReturnedWithinSevenDays() {
+		Order order = delivered(OrderType.PRODUCT, NOW.minus(Duration.ofDays(6)));
+
+		assertThat(policy.ownerActions(order, false)).containsExactly(REQUEST_RETURN);
+		assertThat(policy.returnWindowEndsAt(order)).isEqualTo(NOW.plus(Duration.ofDays(1)));
+	}
+
+	@Test
+	void returnWindowClosesAfterSevenDays() {
+		Order order = delivered(OrderType.PRODUCT, NOW.minus(Duration.ofDays(7)));
+
+		assertThat(policy.ownerActions(order, false)).isEmpty();
+		assertRefused(ErrorCode.RETURN_WINDOW_CLOSED,
+				() -> policy.requireOwnerCan(order, REQUEST_RETURN, false));
+	}
+
+	@Test
+	void aServiceCanNeverBeReturned() {
+		Order order = delivered(OrderType.SERVICE, NOW.minus(Duration.ofDays(1)));
+
+		assertThat(policy.returnWindowEndsAt(order)).isNull();
+		assertRefused(ErrorCode.RETURN_NOT_ALLOWED, () -> policy.requireOwnerCan(order, REQUEST_RETURN, false));
+	}
+
+	@Test
+	void onlyOnePendingReturnAtATime() {
+		Order order = delivered(OrderType.PRODUCT, NOW.minus(Duration.ofDays(1)));
+
+		assertThat(policy.ownerActions(order, true)).isEmpty();
+		assertRefused(ErrorCode.RETURN_ALREADY_PENDING, () -> policy.requireOwnerCan(order, REQUEST_RETURN, true));
+	}
+
+	@Test
+	void editingAConfirmedOrderIsRefused() {
+		assertRefused(ErrorCode.ORDER_NOT_EDITABLE, () -> policy.requireOwnerCan(order(OrderStatus.CONFIRMED), EDIT, false));
+	}
+
+	@Test
+	void cancellingADeliveredOrderIsRefused() {
+		Order order = delivered(OrderType.PRODUCT, NOW);
+		assertRefused(ErrorCode.INVALID_STATUS_TRANSITION, () -> policy.requireOwnerCan(order, CANCEL, false));
+	}
+
+	// --- Admins ----------------------------------------------------------------
+
+	@Test
+	void adminActionsFollowTheStatus() {
+		assertThat(policy.adminActions(order(OrderStatus.PENDING), ADMIN)).containsExactly(EDIT, CANCEL, CONFIRM);
+		assertThat(policy.adminActions(order(OrderStatus.CONFIRMED), ADMIN)).containsExactly(CANCEL, DELIVER);
+		assertThat(policy.adminActions(delivered(OrderType.PRODUCT, NOW), ADMIN)).isEmpty();
+	}
+
+	@Test
+	void adminCantSkipOrGoBack() {
+		assertRefused(ErrorCode.INVALID_STATUS_TRANSITION,
+				() -> policy.requireAdminCan(order(OrderStatus.PENDING), DELIVER, ADMIN));
+		assertRefused(ErrorCode.INVALID_STATUS_TRANSITION,
+				() -> policy.requireAdminCan(order(OrderStatus.CONFIRMED), CONFIRM, ADMIN));
+	}
+
+	@Test
+	void fourEyesAnAdminCantHandleTheirOwnOrder() {
+		Order order = order(OrderStatus.PENDING);
+
+		assertThat(policy.adminActions(order, ADMIN_WHO_OWNS_IT)).isEmpty();
+		assertRefused(ErrorCode.OWN_ORDER, () -> policy.requireAdminCan(order, CONFIRM, ADMIN_WHO_OWNS_IT));
+	}
+
+	// --- Helpers ---------------------------------------------------------------
+
+	private static Order order(OrderStatus status) {
+		User owner = new User();
+		owner.setId(OWNER_ID);
+		Order order = new Order();
+		order.setUser(owner);
+		order.setType(OrderType.PRODUCT);
+		order.setStatus(status);
+		return order;
+	}
+
+	private static Order delivered(OrderType type, Instant deliveredAt) {
+		Order order = order(OrderStatus.CONFIRMED);
+		order.setType(type);
+		order.deliver(deliveredAt);
+		return order;
+	}
+
+	private static void assertRefused(ErrorCode code, Runnable action) {
+		BusinessException error = assertThrows(BusinessException.class, action::run);
+		assertThat(error.getErrorCode()).isEqualTo(code);
+	}
+}
