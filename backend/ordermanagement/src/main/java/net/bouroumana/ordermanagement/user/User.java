@@ -13,6 +13,10 @@ import java.time.Instant;
 @Setter
 @Table(name="users")
 public class User {
+
+    /** The protected admin created by migration V2 (BR-10): always id 1. */
+    public static final long FOUNDER_ID = 1L;
+
     @Id
     @GeneratedValue(strategy= GenerationType.IDENTITY)
     private Long id;
@@ -39,6 +43,10 @@ public class User {
 
     public boolean isDeleted(){
         return deletedAt != null;
+    }
+
+    public boolean isFounder() {
+        return id != null && id == FOUNDER_ID;
     }
 
 

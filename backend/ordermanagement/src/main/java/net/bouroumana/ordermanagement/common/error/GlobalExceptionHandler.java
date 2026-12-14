@@ -25,6 +25,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return Problems.of(ex.getErrorCode(), ex.getMessage());
     }
 
+    /** Field errors found by a service: same answer as a failed @Valid. */
+    @ExceptionHandler(InvalidFieldsException.class)
+    public ProblemDetail handleInvalidFields(InvalidFieldsException ex) {
+        ProblemDetail problem = Problems.of(ErrorCode.VALIDATION_FAILED, "Some fields are invalid.");
+        problem.setProperty("errors", ex.getErrors());
+        return problem;
+    }
+
     @ExceptionHandler(AuthenticationException.class)
     public ProblemDetail handleAuthentication(AuthenticationException ex) {
         return Problems.of(ErrorCode.UNAUTHENTICATED, "Please sign in.");
