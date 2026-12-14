@@ -50,4 +50,29 @@ public class Order {
     @JoinColumn(name = "user_id")
     private User user;
 
+    // State changes (state-diagrams.md, section 2). Whether they are allowed is decided by
+    // OrderPolicy; these methods only apply them, the same way from every code path.
+
+    /** O3: PENDING -> CONFIRMED. */
+    public void confirm() {
+        this.status = OrderStatus.CONFIRMED;
+    }
+
+    /** O4: CONFIRMED -> DELIVERED. The delivery date starts the 7-day return window. */
+    public void deliver(Instant at) {
+        this.status = OrderStatus.DELIVERED;
+        this.deliveredAt = at;
+    }
+
+    /** O5, O6, O7: -> CANCELLED. cancelledBy is null for an automatic cancellation. */
+    public void cancel(User by, String reason, Instant at) {
+        this.status = OrderStatus.CANCELLED;
+        this.cancelledBy = by;
+        this.cancelReason = reason;
+        this.cancelledAt = at;
+    }
+
+    public boolean belongsTo(Long userId) {
+        return user.getId().equals(userId);
+    }
 }
