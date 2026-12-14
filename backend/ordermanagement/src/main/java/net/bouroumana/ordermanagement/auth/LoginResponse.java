@@ -6,7 +6,11 @@ import java.time.Instant;
 
 /**
  * Response of POST /api/auth/login (docs/api-contract.md, LoginResponse).
- * sessionExpiresAt and the refresh token cookie are added with the sessions (step 4.6).
+ * The refresh token is never in the body: only in its httpOnly cookie.
  */
-public record LoginResponse(String accessToken, Instant accessTokenExpiresAt, UserProfile user) {
+public record LoginResponse(
+        String accessToken,
+        Instant accessTokenExpiresAt,
+        Instant sessionExpiresAt,
+        UserProfile user) {
 }

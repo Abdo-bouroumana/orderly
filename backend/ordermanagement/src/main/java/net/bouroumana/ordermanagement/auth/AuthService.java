@@ -17,6 +17,10 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
 
+/**
+ * Login, refresh and logout. Returns the response bodies and the refresh token;
+ * turning the refresh token into a cookie is the controller's job (HTTP stays there).
+ */
 @Service
 public class AuthService {
 
@@ -26,16 +30,24 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final RefreshTokenService refreshTokenService;
     private final AuditService auditService;
 
     /** Checked when the email is unknown, so every failed login takes the same time. */
     private final String dummyHash;
 
-    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder,
-                       JwtService jwtService, AuditService auditService) {
+    public record LoginResult(LoginResponse body, IssuedRefreshToken refreshToken) {
+    }
+
+    public record RefreshResult(TokenResponse body, IssuedRefreshToken refreshToken) {
+    }
+
+    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService,
+                       RefreshTokenService refreshTokenService, AuditService auditService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.refreshTokenService = refreshTokenService;
         this.auditService = auditService;
         this.dummyHash = passwordEncoder.encode("dummy-password-for-timing");
     }
@@ -45,7 +57,7 @@ public class AuthService {
      * thing written is the LOGIN_FAILED audit entry, and it must not be rolled back.
      */
     @Transactional(noRollbackFor = BusinessException.class)
-    public LoginResponse login(LoginRequest request, String ipAddress) {
+    public LoginResult login(LoginRequest request, String ipAddress) {
         // Already trimmed and lowercased by LoginRequest
         String email = request.email();
         Optional<User> found = userRepository.findByEmailAndDeletedAtIsNull(email);
@@ -77,7 +89,36 @@ public class AuthService {
         auditService.record(user, AuditAction.LOGIN_SUCCESS, AuditTargetType.USER, user.getId(), null, ipAddress);
 
         AccessToken accessToken = jwtService.createAccessToken(user);
-        return new LoginResponse(accessToken.value(), accessToken.expiresAt(), UserProfile.from(user));
+        IssuedRefreshToken refreshToken = refreshTokenService.startSession(user);
+        LoginResponse body = new LoginResponse(accessToken.value(), accessToken.expiresAt(),
+                refreshToken.expiresAt(), UserProfile.from(user));
+        return new LoginResult(body, refreshToken);
+    }
+
+    /**
+     * Exchanges a refresh token for a new access token and the next refresh token.
+     * Same noRollbackFor as login: when a reused token is detected, the sessions revoked by
+     * RefreshTokenService must stay revoked although the method ends with an exception.
+     */
+    @Transactional(noRollbackFor = BusinessException.class)
+    public RefreshResult refresh(String rawRefreshToken) {
+        if (rawRefreshToken == null || rawRefreshToken.isBlank()) {
+            throw RefreshTokenService.sessionEnded();
+        }
+
+        RefreshTokenService.Rotation rotation = refreshTokenService.rotate(rawRefreshToken);
+        AccessToken accessToken = jwtService.createAccessToken(rotation.user());
+        TokenResponse body = new TokenResponse(accessToken.value(), accessToken.expiresAt(),
+                rotation.refreshToken().expiresAt());
+        return new RefreshResult(body, rotation.refreshToken());
+    }
+
+    /** Ends the session of this refresh token. Without a token there is nothing to end. */
+    @Transactional
+    public void logout(String rawRefreshToken) {
+        if (rawRefreshToken != null && !rawRefreshToken.isBlank()) {
+            refreshTokenService.endSession(rawRefreshToken);
+        }
     }
 
     private void recordFailure(User user, String reason, String ipAddress) {
