@@ -37,6 +37,10 @@ public class User {
     private Instant lastLoginAt;
     private Instant deletedAt;
 
+    public boolean isDeleted(){
+        return deletedAt != null;
+    }
+
 
 
 }
