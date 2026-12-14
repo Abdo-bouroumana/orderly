@@ -35,7 +35,9 @@ class SecurityRulesTest {
 	@Test
 	@WithMockUser(roles = "USER")
 	void userReachesApi() throws Exception {
-		mockMvc.perform(get("/api/me"))
+		// No endpoint here yet: a 404 proves security let the request through.
+		// (Not /api/me: it needs a real AuthenticatedUser, see JwtAuthenticationTest.)
+		mockMvc.perform(get("/api/orders"))
 				.andExpect(status().isNotFound());
 	}
 

@@ -26,12 +26,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * Checks that every kind of error ends up in the format of the API contract.
- * Uses a controller of its own that fails on purpose. Security filters are off:
- * they are not what this test is about.
- */
-@WebMvcTest
+
+// Only the test's own controller: the real ones need services this web slice doesn't load
+@WebMvcTest(controllers = ErrorHandlingTest.TestController.class)
 @AutoConfigureMockMvc(addFilters = false)
 @Import(ErrorHandlingTest.TestController.class)
 class ErrorHandlingTest {
