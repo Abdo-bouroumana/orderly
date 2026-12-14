@@ -76,7 +76,7 @@ class LoginTest {
 				.andExpect(jsonPath("$.id").value(user.getId()));
 
 		assertThat(user.getLastLoginAt()).isNotNull();
-		AuditLog entry = singleEntry(AuditAction.LOGIN_SUCCESS);
+		AuditLog entry = singleEntry(AuditAction.LOGIN_SUCCESS, user);
 		assertThat(entry.getActor().getId()).isEqualTo(user.getId());
 		assertThat(entry.getTargetId()).isEqualTo(user.getId());
 		assertThat(entry.getIpAddress()).isNotBlank();
@@ -100,7 +100,7 @@ class LoginTest {
 				.andExpect(status().isUnauthorized())
 				.andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"));
 
-		AuditLog entry = singleEntry(AuditAction.LOGIN_FAILED);
+		AuditLog entry = singleEntry(AuditAction.LOGIN_FAILED, user);
 		assertThat(entry.getActor().getId()).isEqualTo(user.getId());
 		assertThat(entry.getDetails()).containsEntry("reason", "WRONG_PASSWORD");
 		assertThat(user.getLastLoginAt()).isNull();
@@ -125,7 +125,8 @@ class LoginTest {
 
 		// ...but the audit log knows the real reason
 		AuditLog entry = entries(AuditAction.LOGIN_FAILED).stream()
-				.filter(e -> e.getActor() == null)
+				.filter(e -> e.getActor() == null && e.getDetails() != null
+						&& "nobody@test.local".equals(e.getDetails().get("email")))
 				.findFirst().orElseThrow();
 		assertThat(entry.getDetails())
 				.containsEntry("reason", "UNKNOWN_EMAIL")
@@ -156,13 +157,13 @@ class LoginTest {
 
 	@Test
 	void inactiveUserWithCorrectPasswordIsToldTheAccountIsNotActive() throws Exception {
-		saveUser("inactive@test.local", UserStatus.INACTIVE, PASSWORD);
+		User user = saveUser("inactive@test.local", UserStatus.INACTIVE, PASSWORD);
 
 		login("inactive@test.local", PASSWORD)
 				.andExpect(status().isUnauthorized())
 				.andExpect(jsonPath("$.code").value("ACCOUNT_NOT_ACTIVE"));
 
-		assertThat(singleEntry(AuditAction.LOGIN_FAILED).getDetails())
+		assertThat(singleEntry(AuditAction.LOGIN_FAILED, user).getDetails())
 				.containsEntry("reason", "ACCOUNT_NOT_ACTIVE");
 	}
 
@@ -233,8 +234,14 @@ class LoginTest {
 				.toList();
 	}
 
-	private AuditLog singleEntry(AuditAction action) {
-		List<AuditLog> entries = entries(action);
+	/**
+	 * The one entry of this action about this user. Filtering by user matters: other test
+	 * classes (SessionFlowTest) commit their audit entries to the same test database.
+	 */
+	private AuditLog singleEntry(AuditAction action, User user) {
+		List<AuditLog> entries = entries(action).stream()
+				.filter(entry -> user.getId().equals(entry.getTargetId()))
+				.toList();
 		assertThat(entries).hasSize(1);
 		return entries.getFirst();
 	}
