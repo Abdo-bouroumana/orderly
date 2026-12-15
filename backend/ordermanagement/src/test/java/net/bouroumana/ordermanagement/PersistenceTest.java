@@ -3,6 +3,9 @@ package net.bouroumana.ordermanagement;
 import net.bouroumana.ordermanagement.audit.AuditLog;
 import net.bouroumana.ordermanagement.audit.AuditLogRepository;
 import net.bouroumana.ordermanagement.audit.AuditTargetType;
+import net.bouroumana.ordermanagement.notification.Notification;
+import net.bouroumana.ordermanagement.notification.NotificationRepository;
+import net.bouroumana.ordermanagement.notification.NotificationType;
 import net.bouroumana.ordermanagement.order.Order;
 import net.bouroumana.ordermanagement.order.OrderRepository;
 import net.bouroumana.ordermanagement.order.OrderStatus;
@@ -19,6 +22,7 @@ import net.bouroumana.ordermanagement.user.Role;
 import net.bouroumana.ordermanagement.user.User;
 import net.bouroumana.ordermanagement.user.UserRepository;
 import net.bouroumana.ordermanagement.user.UserStatus;
+import jakarta.persistence.PersistenceException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -64,6 +68,9 @@ class PersistenceTest {
 
 	@Autowired
 	private AuditLogRepository auditLogRepository;
+
+	@Autowired
+	private NotificationRepository notificationRepository;
 
 	@Test
 	void savesInvitedUserWithoutPassword() {
@@ -174,6 +181,32 @@ class PersistenceTest {
 		});
 	}
 
+	@Test
+	void savesNotificationAndMarksItRead() {
+		Notification notification = notificationRepository.save(newNotification());
+		flushAndClear();
+
+		Notification found = notificationRepository.findById(notification.getId()).orElseThrow();
+		assertThat(found.getType()).isEqualTo(NotificationType.ORDER_EDITED);
+		assertThat(found.getData()).containsEntry("title", "Laptop");
+		assertThat(found.getReadAt()).isNull();
+
+		assertThat(notificationRepository.markRead(found.getId(), FOUNDER_ID, Instant.now())).isEqualTo(1);
+		assertThat(notificationRepository.findById(found.getId()).orElseThrow().getReadAt()).isNotNull();
+		assertThat(notificationRepository.countByUserIdAndReadAtIsNull(FOUNDER_ID)).isZero();
+	}
+
+	@Test
+	void appAccountCannotRewriteANotification() {
+		Notification notification = notificationRepository.saveAndFlush(newNotification());
+
+		// V8 grants UPDATE on the read_at column only
+		PersistenceException error = assertThrows(PersistenceException.class, () -> entityManager.getEntityManager()
+				.createNativeQuery("UPDATE notifications SET data = NULL WHERE id = " + notification.getId())
+				.executeUpdate());
+		assertThat(error).hasStackTraceContaining("permission denied for table notifications");
+	}
+
 	/** Sends the pending SQL, then empties the cache so the next read goes to the database. */
 	private void flushAndClear() {
 		entityManager.flush();
@@ -198,6 +231,11 @@ class PersistenceTest {
 		order.setQuantity(2);
 		order.setComment("For the new developer.");
 		return order;
+	}
+
+	private Notification newNotification() {
+		return new Notification(userRepository.getReferenceById(FOUNDER_ID), NotificationType.ORDER_EDITED,
+				AuditTargetType.ORDER, 42L, Map.of("title", "Laptop"));
 	}
 
 	private AuditLog newAuditLog() {
