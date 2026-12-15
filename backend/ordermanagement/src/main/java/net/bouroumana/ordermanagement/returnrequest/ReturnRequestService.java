@@ -17,6 +17,7 @@ import net.bouroumana.ordermanagement.order.OrderPolicy;
 import net.bouroumana.ordermanagement.order.OrderRepository;
 import net.bouroumana.ordermanagement.user.User;
 import net.bouroumana.ordermanagement.user.UserRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -43,6 +44,7 @@ public class ReturnRequestService {
     private final OrderPolicy orderPolicy;
     private final ReturnPolicy returnPolicy;
     private final AuditService auditService;
+    private final ApplicationEventPublisher events;
     private final Clock clock;
 
     // --- The owner -------------------------------------------------------------------
@@ -62,6 +64,7 @@ public class ReturnRequestService {
 
         auditService.record(order.getUser(), AuditAction.RETURN_REQUESTED, AuditTargetType.RETURN_REQUEST,
                 request.getId(), AuditService.details("orderId", orderId));
+        events.publishEvent(new ReturnEvents.Requested(request.getId(), order.getTitle(), me.id()));
         return ReturnRequestResponse.from(request, returnPolicy.ownerActions(request));
     }
 
@@ -143,6 +146,7 @@ public class ReturnRequestService {
         request.accept(actor, comment, Instant.now(clock));
         auditService.record(actor, AuditAction.RETURN_ACCEPTED, AuditTargetType.RETURN_REQUEST, id,
                 AuditService.details("comment", comment));
+        announceDecision(request);
         return ReturnRequestResponse.from(request, returnPolicy.adminActions(request, admin));
     }
 
@@ -158,6 +162,7 @@ public class ReturnRequestService {
         request.reject(actor, body.comment(), Instant.now(clock));
         auditService.record(actor, AuditAction.RETURN_REJECTED, AuditTargetType.RETURN_REQUEST, id,
                 AuditService.details("comment", body.comment()));
+        announceDecision(request);
         return ReturnRequestResponse.from(request, returnPolicy.adminActions(request, admin));
     }
 
@@ -181,6 +186,12 @@ public class ReturnRequestService {
     @Transactional(readOnly = true)
     public long countPending() {
         return returnRequestRepository.countByStatus(ReturnRequestStatus.PENDING);
+    }
+
+    private void announceDecision(ReturnRequest request) {
+        Order order = request.getOrder();
+        events.publishEvent(new ReturnEvents.Decided(request.getId(), order.getTitle(), order.getUser().getId(),
+                request.getStatus(), request.getAdminComment()));
     }
 
     private ReturnRequest find(Long id) {

@@ -3,6 +3,7 @@ package net.bouroumana.ordermanagement.user;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificationExecutor<User> {
@@ -15,6 +16,9 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
 
     /** The same check when editing or restoring: is the email used by another account? */
     boolean existsByEmailAndDeletedAtIsNullAndIdNot(String email, Long id);
+
+    /** NOT-06: the active admins, to notify of new orders and returns. */
+    List<User> findByRoleAndStatusAndDeletedAtIsNull(Role role, UserStatus status);
 
     long countByStatusAndDeletedAtIsNull(UserStatus status);
 

@@ -12,6 +12,7 @@ import net.bouroumana.ordermanagement.common.web.PageResponse;
 import net.bouroumana.ordermanagement.common.web.SortGuard;
 import net.bouroumana.ordermanagement.user.User;
 import net.bouroumana.ordermanagement.user.UserRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,6 +37,7 @@ public class MyOrderService {
     private final OrderPolicy orderPolicy;
     private final OrderViews orderViews;
     private final AuditService auditService;
+    private final ApplicationEventPublisher events;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -68,6 +70,7 @@ public class MyOrderService {
         orderRepository.save(order);
 
         auditService.record(owner, AuditAction.ORDER_CREATED, AuditTargetType.ORDER, order.getId(), null);
+        events.publishEvent(new OrderEvents.Created(order.getId(), order.getTitle(), owner.getId(), owner.getId()));
         return orderViews.ownerDetails(order);
     }
 

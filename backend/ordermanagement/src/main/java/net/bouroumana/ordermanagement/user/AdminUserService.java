@@ -14,6 +14,7 @@ import net.bouroumana.ordermanagement.common.web.PageResponse;
 import net.bouroumana.ordermanagement.common.web.SortGuard;
 import net.bouroumana.ordermanagement.order.AdminOrderService;
 import net.bouroumana.ordermanagement.returnrequest.ReturnRequestService;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -48,6 +49,7 @@ public class AdminUserService {
     private final AdminOrderService adminOrderService;
     private final ReturnRequestService returnRequestService;
     private final AuditService auditService;
+    private final ApplicationEventPublisher events;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -102,6 +104,7 @@ public class AdminUserService {
         change(changes, "email", user.getEmail(), request.email());
         change(changes, "role", user.getRole(), request.role());
 
+        Role roleBefore = user.getRole();
         user.setFirstName(request.firstName());
         user.setLastName(request.lastName());
         user.setEmail(request.email());
@@ -109,6 +112,10 @@ public class AdminUserService {
 
         if (!changes.isEmpty()) {
             auditService.record(actor(admin), AuditAction.USER_EDITED, AuditTargetType.USER, id, changes);
+        }
+        if (roleBefore != user.getRole()) {
+            events.publishEvent(new AccountEvents.ChangedByAdmin(id, AccountEvents.Change.ROLE_CHANGED,
+                    roleBefore, user.getRole()));
         }
         return UserSummary.from(user, userPolicy.adminActions(user, admin));
     }
@@ -121,6 +128,7 @@ public class AdminUserService {
         user.setStatus(UserStatus.INACTIVE);
         Map<String, Object> effects = closeDown(user, admin, "Account deactivated");
         auditService.record(actor(admin), AuditAction.USER_DEACTIVATED, AuditTargetType.USER, id, effects);
+        announce(user, AccountEvents.Change.DEACTIVATED);
         return UserSummary.from(user, userPolicy.adminActions(user, admin));
     }
 
@@ -131,6 +139,7 @@ public class AdminUserService {
         userPolicy.require(user, UserAction.REACTIVATE, admin);
         user.setStatus(UserStatus.ACTIVE);
         auditService.record(actor(admin), AuditAction.USER_ACTIVATED, AuditTargetType.USER, id, null);
+        announce(user, AccountEvents.Change.REACTIVATED);
         return UserSummary.from(user, userPolicy.adminActions(user, admin));
     }
 
@@ -142,6 +151,7 @@ public class AdminUserService {
         user.setDeletedAt(Instant.now(clock));
         Map<String, Object> effects = closeDown(user, admin, "Account deleted");
         auditService.record(actor(admin), AuditAction.USER_DELETED, AuditTargetType.USER, id, effects);
+        announce(user, AccountEvents.Change.DELETED);
     }
 
     /** A7, USR-05: refused if another account now uses the email. */
@@ -199,6 +209,10 @@ public class AdminUserService {
         return AuditService.details(
                 "cancelledOrders", cancelledOrders.isEmpty() ? null : cancelledOrders,
                 "withdrawnReturns", withdrawnReturns.isEmpty() ? null : withdrawnReturns);
+    }
+
+    private void announce(User user, AccountEvents.Change change) {
+        events.publishEvent(new AccountEvents.ChangedByAdmin(user.getId(), change, user.getRole(), user.getRole()));
     }
 
     /** Admins see deleted accounts too (USR-05): no "not deleted" filter here. */

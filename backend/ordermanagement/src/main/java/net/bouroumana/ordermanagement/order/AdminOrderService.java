@@ -13,6 +13,7 @@ import net.bouroumana.ordermanagement.common.web.SortGuard;
 import net.bouroumana.ordermanagement.user.User;
 import net.bouroumana.ordermanagement.user.UserRepository;
 import net.bouroumana.ordermanagement.user.UserStatus;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -40,6 +41,7 @@ public class AdminOrderService {
     private final OrderPolicy orderPolicy;
     private final OrderViews orderViews;
     private final AuditService auditService;
+    private final ApplicationEventPublisher events;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -98,6 +100,7 @@ public class AdminOrderService {
 
         auditService.record(creator, AuditAction.ORDER_CREATED, AuditTargetType.ORDER, order.getId(),
                 AuditService.details("onBehalfOf", owner.getId()));
+        events.publishEvent(new OrderEvents.Created(order.getId(), order.getTitle(), owner.getId(), admin.id()));
         return orderViews.adminDetails(order, admin);
     }
 
@@ -109,6 +112,7 @@ public class AdminOrderService {
         Map<String, Object> changes = MyOrderService.applyUpdate(order, request);
         if (changes != null) {
             auditService.record(actor(admin), AuditAction.ORDER_EDITED, AuditTargetType.ORDER, id, changes);
+            events.publishEvent(new OrderEvents.EditedByAdmin(id, order.getTitle(), order.getUser().getId()));
         }
         return orderViews.adminDetails(order, admin);
     }
@@ -148,6 +152,7 @@ public class AdminOrderService {
         order.cancel(actor, request.reason(), Instant.now(clock));
         auditService.record(actor, AuditAction.ORDER_CANCELLED, AuditTargetType.ORDER, id,
                 AuditService.details("from", from, "reason", request.reason()));
+        announceStatus(order, request.reason());
         return orderViews.adminDetails(order, admin);
     }
 
@@ -177,6 +182,13 @@ public class AdminOrderService {
     private void recordStatusChange(AuthenticatedUser admin, Order order, OrderStatus from) {
         auditService.record(actor(admin), AuditAction.ORDER_STATUS_CHANGED, AuditTargetType.ORDER, order.getId(),
                 AuditService.details("from", from, "to", order.getStatus()));
+        announceStatus(order, null);
+    }
+
+    /** Not called by cancelOpenOrdersOf: the owner of a closed account isn't notified (NOT-12). */
+    private void announceStatus(Order order, String reason) {
+        events.publishEvent(new OrderEvents.StatusChangedByAdmin(order.getId(), order.getTitle(),
+                order.getUser().getId(), order.getStatus(), reason));
     }
 
     /** A reference to the admin's row, enough to fill a foreign key without loading it. */
