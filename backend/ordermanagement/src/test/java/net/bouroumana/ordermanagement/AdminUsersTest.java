@@ -44,7 +44,7 @@ class AdminUsersTest extends ApiTestSupport {
 		login(email, "anything-long").andExpect(status().isUnauthorized());
 
 		// The email contains a link; the page checks it before the user types anything
-		String token = emails.lastTokenSentTo(email);
+		String token = emails.lastTokenFor(email);
 		postAnonymous("/api/auth/token/check", "{ \"token\": \"%s\" }".formatted(token))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.type").value("INVITE"))
@@ -88,10 +88,10 @@ class AdminUsersTest extends ApiTestSupport {
 		User invited = saveUser(Role.USER, UserStatus.INVITED);
 		postAs(founder(), "/api/admin/users/" + invited.getId() + "/resend-invitation", null)
 				.andExpect(status().isNoContent());
-		String first = emails.lastTokenSentTo(invited.getEmail());
+		String first = emails.lastTokenFor(invited.getEmail());
 
 		postAs(founder(), "/api/admin/users/" + invited.getId() + "/resend-invitation", null);
-		String second = emails.lastTokenSentTo(invited.getEmail());
+		String second = emails.lastTokenFor(invited.getEmail());
 
 		postAnonymous("/api/auth/token/check", "{ \"token\": \"%s\" }".formatted(first))
 				.andExpect(status().isConflict());
@@ -103,7 +103,7 @@ class AdminUsersTest extends ApiTestSupport {
 	void anInvitationExpiresAfter72Hours() throws Exception {
 		User invited = saveUser(Role.USER, UserStatus.INVITED);
 		postAs(founder(), "/api/admin/users/" + invited.getId() + "/resend-invitation", null);
-		String token = emails.lastTokenSentTo(invited.getEmail());
+		String token = emails.lastTokenFor(invited.getEmail());
 
 		clock.advance(Duration.ofHours(73));
 
@@ -263,7 +263,7 @@ class AdminUsersTest extends ApiTestSupport {
 
 		postAs(founder(), "/api/admin/users/" + active.getId() + "/send-password-reset", null)
 				.andExpect(status().isNoContent());
-		assertThat(emails.sentTo(active.getEmail())).hasSize(1);
+		assertThat(emails.requestedFor(active.getEmail())).hasSize(1);
 
 		postAs(founder(), "/api/admin/users/" + invited.getId() + "/send-password-reset", null)
 				.andExpect(status().isConflict())

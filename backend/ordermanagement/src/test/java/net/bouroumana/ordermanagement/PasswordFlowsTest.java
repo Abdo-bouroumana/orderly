@@ -39,9 +39,9 @@ class PasswordFlowsTest extends ApiTestSupport {
 		forgot(unknown).andExpect(status().isAccepted());
 
 		// Only the active account actually gets an email
-		assertThat(emails.sentTo(active.getEmail())).hasSize(1);
-		assertThat(emails.sentTo(inactive.getEmail())).isEmpty();
-		assertThat(emails.sentTo(unknown)).isEmpty();
+		assertThat(emails.requestedFor(active.getEmail())).hasSize(1);
+		assertThat(emails.requestedFor(inactive.getEmail())).isEmpty();
+		assertThat(emails.requestedFor(unknown)).isEmpty();
 	}
 
 	@Test
@@ -50,7 +50,7 @@ class PasswordFlowsTest extends ApiTestSupport {
 		String oldSession = refreshCookie(login(user.getEmail(), PASSWORD));
 
 		forgot(user.getEmail());
-		String token = emails.lastTokenSentTo(user.getEmail());
+		String token = emails.lastTokenFor(user.getEmail());
 		postAnonymous("/api/auth/token/check", "{ \"token\": \"%s\" }".formatted(token))
 				.andExpect(jsonPath("$.type").value("RESET"));
 
@@ -68,7 +68,7 @@ class PasswordFlowsTest extends ApiTestSupport {
 	void aResetLinkExpiresAfterOneHour() throws Exception {
 		User user = newUser();
 		forgot(user.getEmail());
-		String token = emails.lastTokenSentTo(user.getEmail());
+		String token = emails.lastTokenFor(user.getEmail());
 
 		clock.advance(Duration.ofMinutes(61));
 
@@ -82,7 +82,7 @@ class PasswordFlowsTest extends ApiTestSupport {
 	void aNewerResetLinkReplacesTheOlderOne() throws Exception {
 		User user = newUser();
 		forgot(user.getEmail());
-		String first = emails.lastTokenSentTo(user.getEmail());
+		String first = emails.lastTokenFor(user.getEmail());
 		forgot(user.getEmail());
 
 		postAnonymous("/api/auth/token/check", "{ \"token\": \"%s\" }".formatted(first))
