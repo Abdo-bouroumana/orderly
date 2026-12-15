@@ -6,6 +6,7 @@ import net.bouroumana.ordermanagement.audit.AuditLog;
 import net.bouroumana.ordermanagement.audit.AuditLogRepository;
 import net.bouroumana.ordermanagement.audit.AuditTargetType;
 import net.bouroumana.ordermanagement.auth.JwtService;
+import net.bouroumana.ordermanagement.notification.NotificationRepository;
 import net.bouroumana.ordermanagement.user.Role;
 import net.bouroumana.ordermanagement.user.User;
 import net.bouroumana.ordermanagement.user.UserRepository;
@@ -54,6 +55,9 @@ abstract class ApiTestSupport {
 
 	@Autowired
 	protected AuditLogRepository auditLogRepository;
+
+	@Autowired
+	protected NotificationRepository notificationRepository;
 
 	@Autowired
 	protected MutableClock clock;
