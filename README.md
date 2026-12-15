@@ -17,7 +17,7 @@ An internal web application where employees order products or services for their
 
 | Layer | Technology |
 |---|---|
-| Backend | Java 21, Spring Boot 4.1, Spring Security (JWT in `httpOnly` cookies, CSRF protection) |
+| Backend | Java 21, Spring Boot 4.1, Spring Security (JWT in `httpOnly` cookies) |
 | Database | PostgreSQL 16, Flyway migrations |
 | Frontend | Angular 22 |
 | Infrastructure | Docker, Docker Compose, Nginx |
