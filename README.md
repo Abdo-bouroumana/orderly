@@ -2,7 +2,7 @@
 
 An internal web application where employees order products or services for their office, and administrators review the orders, handle return requests and manage employee accounts.
 
-> **Status:** design phase. The code hasn't started yet.
+> **Status:** the backend and the frontend are complete; deployment comes next.
 
 ## Main features
 
@@ -18,13 +18,13 @@ An internal web application where employees order products or services for their
 | Layer | Technology |
 |---|---|
 | Backend | Java 21, Spring Boot 4.1, Spring Security (JWT in `httpOnly` cookies) |
-| Database | PostgreSQL 16, Flyway migrations |
-| Frontend | Angular 22 |
+| Database | PostgreSQL 18, Flyway migrations |
+| Frontend | Angular 22, Tailwind CSS 4, spartan-ui |
 | Infrastructure | Docker, Docker Compose, Nginx |
 
 ## Repository structure
 
 ```
-├── backend/    Spring Boot API        (coming in Phase 3)
-└── frontend/   Angular application    (coming in Phase 7)
+├── backend/    Spring Boot API
+└── frontend/   Angular application    (see frontend/README.md)
 ```
