@@ -173,4 +173,52 @@ class AdminOrdersTest extends ApiTestSupport {
 		postAs(admin, "/api/admin/orders", body.formatted(999_999))
 				.andExpect(status().isNotFound());
 	}
+
+	// --- Refusals and filters found missing by the coverage report (Phase 6) ------
+
+	@Test
+	void aConfirmedOrderCantBeEditedNorADeliveredOneCancelled() throws Exception {
+		User owner = newUser();
+		putAs(founder(), "/api/admin/orders/" + confirmed(owner), """
+				{ "title": "Other", "quantity": 1, "comment": "Other." }
+				""")
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("ORDER_NOT_EDITABLE"));
+		postAs(founder(), "/api/admin/orders/" + delivered(owner) + "/cancel", "{ \"reason\": \"Too late.\" }")
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("INVALID_STATUS_TRANSITION"));
+	}
+
+	@Test
+	void aReasonMadeOfSpacesIsNoReason() throws Exception {
+		postAs(founder(), "/api/admin/orders/" + product(newUser()) + "/cancel", "{ \"reason\": \"   \" }")
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.errors[0].field").value("reason"));
+	}
+
+	@Test
+	void unknownOrdersAndDeletedUsersAreNotFound() throws Exception {
+		User deleted = newUser();
+		deleteAs(founder(), "/api/admin/users/" + deleted.getId());
+
+		getAs(founder(), "/api/admin/orders/999999").andExpect(status().isNotFound());
+		postAs(founder(), "/api/admin/orders", """
+				{ "userId": %d, "title": "Laptop", "type": "PRODUCT", "quantity": 1, "comment": "New hire." }
+				""".formatted(deleted.getId())).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void everyFilterNarrowsTheList() throws Exception {
+		User owner = newUser();
+		confirmed(owner);
+		service(owner);
+		String mine = "/api/admin/orders?userId=" + owner.getId();
+
+		getAs(founder(), mine).andExpect(jsonPath("$.totalElements").value(2));
+		getAs(founder(), mine + "&title=CHAIR").andExpect(jsonPath("$.totalElements").value(1));
+		getAs(founder(), mine + "&type=SERVICE").andExpect(jsonPath("$.totalElements").value(1));
+		getAs(founder(), mine + "&status=CONFIRMED").andExpect(jsonPath("$.totalElements").value(1));
+		getAs(founder(), mine + "&firstName=jane").andExpect(jsonPath("$.totalElements").value(2));
+		getAs(founder(), mine + "&firstName=nobody").andExpect(jsonPath("$.totalElements").value(0));
+	}
 }

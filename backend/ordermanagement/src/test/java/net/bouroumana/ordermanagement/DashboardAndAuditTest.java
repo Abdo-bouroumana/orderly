@@ -56,4 +56,17 @@ class DashboardAndAuditTest extends ApiTestSupport {
 		getAs(founder(), "/api/admin/audit-log?sort=details").andExpect(status().isBadRequest());
 		getAs(newUser(), "/api/admin/audit-log").andExpect(status().isForbidden());
 	}
+
+	@Test
+	void auditLogIsFilteredByActorAndDates() throws Exception {
+		User owner = newUser();
+		product(owner);
+		String mine = "/api/admin/audit-log?actorId=" + owner.getId();
+
+		getAs(founder(), mine).andExpect(jsonPath("$.totalElements").value(1));
+		getAs(founder(), mine + "&from=2020-01-01T00:00:00Z&to=2100-01-01T00:00:00Z")
+				.andExpect(jsonPath("$.totalElements").value(1));
+		getAs(founder(), mine + "&from=2100-01-01T00:00:00Z").andExpect(jsonPath("$.totalElements").value(0));
+		getAs(founder(), mine + "&to=2020-01-01T00:00:00Z").andExpect(jsonPath("$.totalElements").value(0));
+	}
 }

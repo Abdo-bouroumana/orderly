@@ -283,4 +283,77 @@ class AdminUsersTest extends ApiTestSupport {
 				.andExpect(jsonPath("$.content[0].allowedActions",
 						containsInAnyOrder("EDIT", "CHANGE_ROLE", "DELETE", "DEACTIVATE", "SEND_PASSWORD_RESET")));
 	}
+
+	// --- Refusals and filters found missing by the coverage report (Phase 6) ------
+
+	@Test
+	void anotherAccountsEmailCantBeTaken() throws Exception {
+		User user = newUser();
+		User other = newUser();
+
+		putAs(founder(), "/api/admin/users/" + user.getId(), """
+				{ "firstName": "Jane", "lastName": "Doe", "email": "%s", "role": "USER" }
+				""".formatted(other.getEmail()))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("EMAIL_ALREADY_USED"));
+	}
+
+	@Test
+	void aDeletedAccountCanOnlyBeRestored() throws Exception {
+		User user = newUser();
+		String url = "/api/admin/users/" + user.getId();
+		postAs(founder(), url + "/restore", null).andExpect(status().isConflict());   // not deleted yet
+		deleteAs(founder(), url).andExpect(status().isNoContent());
+
+		putAs(founder(), url, """
+				{ "firstName": "Jane", "lastName": "Doe", "email": "%s", "role": "USER" }
+				""".formatted(user.getEmail())).andExpect(status().isConflict());
+		deleteAs(founder(), url).andExpect(status().isConflict());
+		postAs(founder(), url + "/deactivate", null).andExpect(status().isConflict());
+		postAs(founder(), url + "/send-password-reset", null)
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("USER_NOT_ACTIVE"));
+	}
+
+	@Test
+	void closingAnAccountKillsItsOpenLinks() throws Exception {
+		User invited = saveUser(Role.USER, UserStatus.INVITED);
+		postAs(founder(), "/api/admin/users/" + invited.getId() + "/resend-invitation", null);
+		User active = newUser();
+		postAs(founder(), "/api/admin/users/" + active.getId() + "/send-password-reset", null);
+
+		deleteAs(founder(), "/api/admin/users/" + invited.getId());
+		postAs(founder(), "/api/admin/users/" + active.getId() + "/deactivate", null);
+
+		for (User user : List.of(invited, active)) {
+			postAnonymous("/api/auth/set-password", "{ \"token\": \"%s\", \"newPassword\": \"a-good-password\" }"
+					.formatted(emails.lastTokenFor(user.getEmail())))
+					.andExpect(status().isConflict())
+					.andExpect(jsonPath("$.code").value("INVALID_TOKEN"));
+		}
+	}
+
+	@Test
+	void anUnknownUserIsNotFound() throws Exception {
+		getAs(founder(), "/api/admin/users/999999").andExpect(status().isNotFound());
+	}
+
+	@Test
+	void filtersByFirstNameAndStatus() throws Exception {
+		User inactive = saveUser(Role.USER, UserStatus.INACTIVE);
+
+		getAs(founder(), "/api/admin/users?firstName=jan&status=INACTIVE&lastName=" + inactive.getLastName())
+				.andExpect(jsonPath("$.totalElements").value(1));
+		getAs(founder(), "/api/admin/users?firstName=nobody&lastName=" + inactive.getLastName())
+				.andExpect(jsonPath("$.totalElements").value(0));
+		getAs(founder(), "/api/admin/users?status=ACTIVE&lastName=" + inactive.getLastName())
+				.andExpect(jsonPath("$.totalElements").value(0));
+	}
+
+	/** The menu of the founder has no "My space": the profile must say who the founder is. */
+	@Test
+	void theProfileTellsWhoTheFounderIs() throws Exception {
+		getAs(founder(), "/api/me").andExpect(jsonPath("$.founder").value(true));
+		getAs(newUser(), "/api/me").andExpect(jsonPath("$.founder").value(false));
+	}
 }

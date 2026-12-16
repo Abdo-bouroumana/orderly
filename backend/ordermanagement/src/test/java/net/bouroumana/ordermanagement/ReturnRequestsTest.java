@@ -184,4 +184,53 @@ class ReturnRequestsTest extends ApiTestSupport {
 		getAs(founder(), "/api/admin/return-requests?status=ACCEPTED&lastName=" + me.getLastName())
 				.andExpect(jsonPath("$.totalElements").value(0));
 	}
+
+	// --- Refusals and filters found missing by the coverage report (Phase 6) ------
+
+	@Test
+	void aDecisionIsFinal() throws Exception {
+		User me = newUser();
+		long request = pendingReturn(me, delivered(me));
+		postAs(founder(), "/api/admin/return-requests/" + request + "/accept", "{ \"comment\": \"Sorry!\" }")
+				.andExpect(jsonPath("$.adminComment").value("Sorry!"));
+
+		postAs(founder(), "/api/admin/return-requests/" + request + "/reject", "{ \"comment\": \"No.\" }")
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("INVALID_STATUS_TRANSITION"));
+	}
+
+	@Test
+	void anUnknownRequestIsNotFound() throws Exception {
+		getAs(founder(), "/api/admin/return-requests/999999").andExpect(status().isNotFound());
+	}
+
+	@Test
+	void theOrderDetailsShowItsReturnsToAdmins() throws Exception {
+		User me = newUser();
+		long order = delivered(me);
+		pendingReturn(me, order);
+
+		getAs(founder(), "/api/admin/orders/" + order)
+				.andExpect(jsonPath("$.returnRequests[0].allowedActions", contains("ACCEPT", "REJECT")));
+		getAs(founder(), "/api/admin/dashboard")
+				.andExpect(jsonPath("$.recentReturnRequests[0].order.id").value(order));
+	}
+
+	@Test
+	void filtersByFirstNameStatusAndDates() throws Exception {
+		User me = newUser();
+		pendingReturn(me, delivered(me));
+		String mine = "/api/admin/return-requests?lastName=" + me.getLastName();
+
+		getAs(founder(), mine + "&firstName=JANE").andExpect(jsonPath("$.totalElements").value(1));
+		getAs(founder(), mine + "&from=2020-01-01T00:00:00Z&to=2100-01-01T00:00:00Z")
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.totalElements").value(1));
+		getAs(founder(), mine + "&from=2100-01-01T00:00:00Z").andExpect(jsonPath("$.totalElements").value(0));
+		getAs(founder(), mine + "&to=2020-01-01T00:00:00Z").andExpect(jsonPath("$.totalElements").value(0));
+		getAs(founder(), mine + "&from=yesterday").andExpect(status().isBadRequest());
+
+		getAs(me, "/api/me/return-requests?status=PENDING").andExpect(jsonPath("$.totalElements").value(1));
+		getAs(me, "/api/me/return-requests?status=ACCEPTED").andExpect(jsonPath("$.totalElements").value(0));
+	}
 }
