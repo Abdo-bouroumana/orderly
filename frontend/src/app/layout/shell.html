@@ -1,0 +1,163 @@
+<div hlmSidebarWrapper>
+  <hlm-sidebar collapsible="icon" srOnlySheetTitle="Menu" srOnlySheetDescription="Main menu">
+    <div
+      hlmSidebarHeader
+      class="h-14 flex-row items-center border-b p-0 px-4 group-data-[collapsible=icon]:px-2.5"
+    >
+      <a
+        routerLink="/"
+        class="flex min-w-0 items-center gap-2.5 font-semibold"
+        (click)="sidebar.setOpenMobile(false)"
+      >
+        <span
+          class="bg-primary flex size-7 shrink-0 items-center justify-center rounded-[7px] text-sm font-bold text-white"
+          aria-hidden="true"
+          >G</span
+        >
+        <span class="text-[15px] tracking-tight group-data-[collapsible=icon]:sr-only"
+          >GestionApp</span
+        >
+      </a>
+      @if (sidebar.isMobile()) {
+        <button
+          hlmBtn
+          variant="ghost"
+          size="icon-lg"
+          class="-me-2 ms-auto"
+          type="button"
+          aria-label="Close menu"
+          (click)="sidebar.setOpenMobile(false)"
+        >
+          <ng-icon name="lucideX" class="text-xl" aria-hidden="true" />
+        </button>
+      }
+    </div>
+
+    <nav
+      hlmSidebarContent
+      aria-label="Main"
+      class="gap-6 px-3 py-4 group-data-[collapsible=icon]:px-2"
+    >
+      @for (section of sections(); track section.title) {
+        <div hlmSidebarGroup class="not-first:border-t not-first:pt-5">
+          <div hlmSidebarGroupLabel>{{ section.title }}</div>
+          <ul hlmSidebarMenu>
+            @for (link of section.links; track link.url) {
+              <li hlmSidebarMenuItem>
+                <a
+                  hlmSidebarMenuButton
+                  closeMobileSidebarOnClick
+                  ariaCurrentWhenActive="page"
+                  #active="routerLinkActive"
+                  routerLinkActive
+                  [routerLink]="link.url"
+                  [isActive]="active.isActive"
+                  [tooltip]="link.label"
+                >
+                  <ng-icon [name]="link.icon" aria-hidden="true" /><span>{{ link.label }}</span>
+                </a>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </nav>
+  </hlm-sidebar>
+
+  <div class="flex min-w-0 flex-1 flex-col">
+    <header
+      class="bg-background sticky top-0 z-10 flex h-14 items-center gap-2 border-b ps-2 pe-2 md:ps-3 md:pe-4"
+    >
+      <button
+        hlmBtn
+        variant="ghost"
+        size="icon"
+        type="button"
+        aria-label="Menu"
+        (click)="sidebar.toggleSidebar()"
+      >
+        <ng-icon name="lucidePanelLeft" class="text-lg" aria-hidden="true" />
+      </button>
+      <span class="bg-border hidden h-5 w-px md:block" aria-hidden="true"></span>
+
+      <nav aria-label="Breadcrumb" class="min-w-0 flex-1 md:ps-2">
+        <ol class="flex items-center gap-2 whitespace-nowrap">
+          @for (crumb of crumbs(); track $index; let last = $last) {
+            <li
+              class="flex min-w-0 items-center gap-2"
+              [class]="last ? 'shrink' : 'hidden shrink-0 sm:flex'"
+            >
+              @if (last) {
+                <span class="truncate font-semibold" aria-current="page">{{ crumb.label }}</span>
+              } @else {
+                @if (crumb.url) {
+                  <a
+                    class="hover:text-foreground max-w-56 truncate text-neutral-600"
+                    [routerLink]="crumb.url"
+                    >{{ crumb.label }}</a
+                  >
+                } @else {
+                  <span class="text-neutral-600">{{ crumb.label }}</span>
+                }
+                <span class="text-neutral-400" aria-hidden="true">/</span>
+              }
+            </li>
+          }
+        </ol>
+      </nav>
+
+      <app-notification-bell />
+
+      @if (auth.user(); as user) {
+        <button
+          hlmBtn
+          variant="ghost"
+          type="button"
+          class="text-foreground gap-2 ps-1 pe-1 font-medium md:pe-2"
+          align="end"
+          [hlmDropdownMenuTrigger]="account"
+          [attr.aria-label]="'Account menu, ' + user.firstName + ' ' + user.lastName"
+        >
+          <app-initials [person]="user" />
+          <span class="hidden md:inline">{{ user.firstName }} {{ user.lastName }}</span>
+          <ng-icon
+            name="lucideChevronDown"
+            class="hidden text-neutral-600 md:inline"
+            aria-hidden="true"
+          />
+        </button>
+
+        <ng-template #account>
+          <hlm-dropdown-menu class="w-68" [sideOffset]="2">
+            <div class="flex items-center gap-3 px-2.5 pt-2.5 pb-3">
+              <app-initials [person]="user" size="md" />
+              <div class="flex min-w-0 flex-col gap-1">
+                <span class="flex items-center gap-2 font-semibold">
+                  <span class="truncate">{{ user.firstName }} {{ user.lastName }}</span>
+                  <span
+                    class="rounded-full border border-neutral-300 px-[7px] text-[11px] leading-[18px] font-medium"
+                  >
+                    {{ user.role === 'ADMIN' ? 'Admin' : 'User' }}
+                  </span>
+                </span>
+                <span class="text-muted-foreground truncate text-[13px]">{{ user.email }}</span>
+              </div>
+            </div>
+            <hlm-dropdown-menu-separator />
+            <a hlmDropdownMenuItem routerLink="/profile">
+              <ng-icon name="lucideUser" aria-hidden="true" />Profile
+            </a>
+            <button hlmDropdownMenuItem type="button" (triggered)="logout()">
+              <ng-icon name="lucideLogOut" aria-hidden="true" />Log out
+            </button>
+          </hlm-dropdown-menu>
+        </ng-template>
+      }
+    </header>
+
+    <main class="flex w-full max-w-[1240px] flex-col gap-6 px-4 py-5 md:p-8">
+      <!-- hidden: the page is displayed next to it, and it would take a place in the column -->
+      <router-outlet class="hidden" />
+    </main>
+  </div>
+</div>
