@@ -1,0 +1,198 @@
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <h1 class="page-title">Dashboard</h1>
+  <a hlmBtn routerLink="/admin/orders/new">
+    <ng-icon name="lucidePlus" aria-hidden="true" />New order for an employee
+  </a>
+</div>
+
+@if (dashboard.problem(); as problem) {
+  <app-load-problem [problem]="problem" (retry)="dashboard.reload()" />
+} @else if (dashboard.value(); as data) {
+  <section class="flex flex-col gap-3.5">
+    <h2 class="card-title">Needs your attention</h2>
+    @if (nothingWaits()) {
+      <p class="rounded-card flex items-center gap-3 border p-5 font-medium">
+        <ng-icon name="lucideCircleCheck" class="text-xl" aria-hidden="true" />
+        Nothing is waiting for you.
+      </p>
+    } @else {
+      <div class="grid gap-4 md:grid-cols-3">
+        @for (card of attention(); track card.label) {
+          <a
+            class="rounded-card flex flex-col gap-2.5 border p-5"
+            [class]="
+              card.count
+                ? 'bg-primary border-primary text-white hover:bg-neutral-800'
+                : 'hover:bg-accent'
+            "
+            [routerLink]="card.url"
+            [queryParams]="card.query"
+          >
+            <span class="flex items-center justify-between gap-3 font-medium">
+              {{ card.label }}
+              <ng-icon name="lucideArrowRight" class="text-lg" aria-hidden="true" />
+            </span>
+            <span class="text-[44px] leading-none font-semibold tracking-tight">{{
+              card.count
+            }}</span>
+            <span
+              class="text-[13px]"
+              [class]="card.count ? 'text-neutral-400' : 'text-muted-foreground'"
+              >{{ card.count ? card.text : 'Nothing waiting' }}</span
+            >
+          </a>
+        }
+      </div>
+    }
+  </section>
+
+  <section class="flex flex-col gap-3.5">
+    <div class="flex items-center justify-between gap-3">
+      <h2 class="card-title">Numbers</h2>
+      <span class="text-muted-foreground text-[13px]">Totals as of now</span>
+    </div>
+    <div class="grid gap-4 lg:grid-cols-2">
+      @for (group of totals(); track group.title) {
+        <section class="rounded-card flex flex-col gap-3.5 border p-5">
+          <h3 class="card-title">{{ group.title }}</h3>
+          <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            @for (item of group.items; track item.status) {
+              <a
+                class="border-line hover:bg-accent flex flex-col gap-2.5 rounded-lg border p-3.5"
+                [routerLink]="group.url"
+                [queryParams]="item.query"
+              >
+                <app-status [status]="item.status" />
+                <span class="text-[26px] leading-none font-semibold tracking-tight">{{
+                  item.count
+                }}</span>
+              </a>
+            }
+          </div>
+        </section>
+      }
+    </div>
+  </section>
+
+  <section class="flex flex-col gap-3.5">
+    <div class="flex items-center justify-between gap-3">
+      <h2 class="card-title">Recent orders</h2>
+      <a class="text-link inline-flex items-center gap-1.5" routerLink="/admin/orders"
+        >All orders<ng-icon name="lucideArrowRight" aria-hidden="true"
+      /></a>
+    </div>
+    @if (data.recentOrders.length) {
+      <div class="rounded-card overflow-x-auto border">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Order</th>
+              <th scope="col">Employee</th>
+              <th scope="col">Status</th>
+              <th scope="col">Created</th>
+              <th scope="col"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (order of data.recentOrders; track order.id) {
+              <tr>
+                <td>
+                  <span class="wrap-anywhere">
+                    <a
+                      class="font-medium hover:underline"
+                      [routerLink]="['/admin/orders', order.id]"
+                      >{{ order.title }}</a
+                    >
+                    <span class="text-subtle">&nbsp;#{{ order.id }}</span>
+                  </span>
+                </td>
+                <td data-label="Employee" class="whitespace-nowrap">
+                  {{ order.owner | fullName }}
+                </td>
+                <td data-label="Status"><app-status [status]="order.status" /></td>
+                <td data-label="Created" class="whitespace-nowrap">{{ order.createdAt | day }}</td>
+                <td>
+                  <app-admin-order-buttons
+                    [order]="order"
+                    [menu]="false"
+                    (changed)="dashboard.reload()"
+                  />
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <div class="rounded-card flex flex-wrap items-center justify-between gap-3 border p-5">
+        <p>No orders yet.</p>
+        <a hlmBtn variant="outline" routerLink="/admin/users/new">
+          <ng-icon name="lucideUserPlus" aria-hidden="true" />Invite an employee
+        </a>
+      </div>
+    }
+  </section>
+
+  <section class="flex flex-col gap-3.5">
+    <div class="flex items-center justify-between gap-3">
+      <h2 class="card-title">Recent return requests</h2>
+      <a
+        class="text-link inline-flex items-center gap-1.5"
+        routerLink="/admin/return-requests"
+        [queryParams]="{ status: 'ALL' }"
+        >All return requests<ng-icon name="lucideArrowRight" aria-hidden="true"
+      /></a>
+    </div>
+    @if (data.recentReturnRequests.length) {
+      <div class="rounded-card overflow-x-auto border">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Order</th>
+              <th scope="col">Employee</th>
+              <th scope="col">Explanation</th>
+              <th scope="col">Status</th>
+              <th scope="col">Sent</th>
+              <th scope="col"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (request of data.recentReturnRequests; track request.id) {
+              <tr>
+                <td>
+                  <span class="wrap-anywhere">
+                    <a
+                      class="font-medium hover:underline"
+                      [routerLink]="['/admin/orders', request.order.id]"
+                      >{{ request.order.title }}</a
+                    >
+                    <span class="text-subtle">&nbsp;#{{ request.order.id }}</span>
+                  </span>
+                </td>
+                <td data-label="Employee" class="whitespace-nowrap">
+                  {{ request.order.owner | fullName }}
+                </td>
+                <td data-label="Explanation">
+                  <span class="line-clamp-1 max-w-60 wrap-anywhere">{{ request.reason }}</span>
+                </td>
+                <td data-label="Status"><app-status [status]="request.status" /></td>
+                <td data-label="Sent" class="whitespace-nowrap">{{ request.createdAt | day }}</td>
+                <td>
+                  <app-return-decision
+                    class="justify-end max-md:w-full md:flex-nowrap"
+                    [request]="request"
+                    (changed)="dashboard.reload()"
+                  />
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="rounded-card border p-5">No return requests yet.</p>
+    }
+  </section>
+} @else {
+  <app-loading-rows />
+}

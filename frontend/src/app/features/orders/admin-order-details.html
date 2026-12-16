@@ -1,0 +1,173 @@
+@if (order.problem(); as problem) {
+  @if (problem.status === 404 || problem.status === 400) {
+    <h1 class="page-title">This order doesn't exist.</h1>
+    <p><a class="text-link" routerLink="/admin/orders">Back to Orders</a></p>
+  } @else {
+    <app-load-problem [problem]="problem" (retry)="reload()" />
+  }
+} @else if (order.value(); as order) {
+  @let can = order.allowedActions;
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div class="flex min-w-0 flex-col gap-1.5">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <h1 class="page-title wrap-anywhere">{{ order.title }}</h1>
+        <span class="text-subtle text-xl">#{{ order.id }}</span>
+        <app-status [status]="order.status" />
+        @if (returnPending()) {
+          <app-tag icon="lucideUndo2" strong>Return pending</app-tag>
+        }
+      </div>
+      <p class="text-muted-foreground">
+        Ordered by
+        <a class="text-foreground text-link" [routerLink]="['/admin/users', order.owner.id]"
+          >{{ order.owner | fullName }}{{ mine() ? ' (you)' : '' }}</a
+        >
+      </p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      @if (can.includes('CONFIRM')) {
+        <button hlmBtn type="button" (click)="after(actions.confirm(order))">
+          <ng-icon name="lucideCheck" aria-hidden="true" />Confirm
+        </button>
+      }
+      @if (can.includes('DELIVER')) {
+        <button hlmBtn type="button" (click)="after(actions.deliver(order))">
+          <ng-icon name="lucidePackageCheck" aria-hidden="true" />Mark as delivered
+        </button>
+      }
+      @if (can.includes('EDIT')) {
+        <a hlmBtn variant="outline" routerLink="edit">
+          <ng-icon name="lucidePencil" aria-hidden="true" />Edit
+        </a>
+      }
+      @if (can.includes('CANCEL')) {
+        <button
+          hlmBtn
+          variant="destructive-outline"
+          type="button"
+          (click)="after(actions.cancelForOwner(order))"
+        >
+          <ng-icon name="lucideX" aria-hidden="true" />Cancel order
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (mine()) {
+    <app-notice icon="lucideLock">
+      This is your own order: another admin must handle it.
+      <a
+        action
+        class="text-link inline-flex items-center gap-1.5"
+        [routerLink]="['/my/orders', order.id]"
+        >Open it in My orders<ng-icon name="lucideArrowRight" aria-hidden="true"
+      /></a>
+    </app-notice>
+  }
+
+  <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
+    <div class="flex min-w-0 flex-col gap-6">
+      <section class="rounded-card flex flex-col gap-3 border p-5 md:p-6">
+        <h2 class="card-title">Why it's needed</h2>
+        <p
+          class="text-base leading-[1.65] wrap-break-word whitespace-pre-line"
+          [textContent]="order.comment"
+        ></p>
+      </section>
+
+      <section class="rounded-card flex flex-col gap-2 border p-5 md:p-6">
+        <h2 class="card-title">Details</h2>
+        <dl>
+          <app-detail label="Type">{{ typeLabel(order.type) }}</app-detail>
+          <app-detail label="Quantity">{{ order.quantity ?? '—' }}</app-detail>
+          <app-detail label="Created">
+            {{ order.createdAt | dayAndTime
+            }}{{
+              order.createdBy.id !== order.owner.id ? ', by ' + (order.createdBy | fullName) : ''
+            }}
+          </app-detail>
+          <app-detail label="Last change">{{ order.updatedAt | dayAndTime }}</app-detail>
+          @if (order.deliveredAt) {
+            <app-detail label="Delivered">{{ order.deliveredAt | dayAndTime }}</app-detail>
+          }
+          @if (order.returnWindowEndsAt) {
+            <app-detail label="Return period ends">{{
+              order.returnWindowEndsAt | dayAndTime
+            }}</app-detail>
+          }
+          @if (order.cancelledAt) {
+            <app-detail label="Cancelled">
+              {{ order.cancelledAt | dayAndTime }},
+              {{ order.cancelledBy ? 'by ' + (order.cancelledBy | fullName) : 'automatically' }}
+            </app-detail>
+          }
+          @if (order.cancelReason) {
+            <app-detail label="Reason">{{ order.cancelReason }}</app-detail>
+          }
+        </dl>
+      </section>
+
+      @if (order.type === 'PRODUCT' && order.deliveredAt) {
+        <section class="rounded-card flex flex-col gap-3.5 border p-5 md:p-6">
+          <h2 class="card-title">Return requests</h2>
+          @for (request of order.returnRequests; track request.id) {
+            <article class="flex flex-col gap-3 rounded-lg border p-4">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <app-status [status]="request.status" />
+                <span class="text-muted-foreground text-[13px]"
+                  >Sent {{ request.createdAt | day }}</span
+                >
+              </div>
+              <p
+                class="text-[15px] leading-relaxed wrap-break-word whitespace-pre-line"
+                [textContent]="request.reason"
+              ></p>
+              @if (request.status === 'PENDING') {
+                <app-return-decision [request]="request" (changed)="reload()" />
+              }
+              @if (request.decidedBy; as admin) {
+                <div
+                  class="border-line flex flex-col gap-1 rounded-md border bg-neutral-50 px-3.5 py-3"
+                >
+                  <span class="caps">Decision</span>
+                  <p class="wrap-break-word whitespace-pre-line">
+                    {{ admin | fullName }}, {{ request.decidedAt | day
+                    }}{{ request.adminComment ? ': ' + request.adminComment : '. No comment.' }}
+                  </p>
+                </div>
+              }
+            </article>
+          } @empty {
+            <p class="text-muted-foreground">No return requests for this order.</p>
+          }
+        </section>
+      }
+    </div>
+
+    <section class="rounded-card flex min-w-0 flex-col gap-4 border p-5 md:p-6">
+      <h2 class="card-title">History</h2>
+      <ol>
+        @for (entry of history(); track $index; let last = $last) {
+          <li class="relative flex flex-col gap-0.5 ps-[26px] pb-5 last:pb-0">
+            @if (!last) {
+              <span
+                class="bg-border absolute start-[5px] top-[18px] -bottom-1.5 w-0.5"
+                aria-hidden="true"
+              ></span>
+            }
+            <span
+              class="border-primary absolute start-0 top-[5px] size-3 rounded-full border-2 bg-white"
+              aria-hidden="true"
+            ></span>
+            <span class="font-medium wrap-break-word">{{ entry.text }}</span>
+            <span class="text-muted-foreground text-[13px]"
+              >{{ entry.by }} · {{ entry.at | dayAndTime }}</span
+            >
+          </li>
+        }
+      </ol>
+    </section>
+  </div>
+} @else {
+  <app-loading-rows />
+}

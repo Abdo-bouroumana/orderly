@@ -1,0 +1,96 @@
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <h1 class="page-title">Orders</h1>
+  <a hlmBtn routerLink="new">
+    <ng-icon name="lucidePlus" aria-hidden="true" />New order for an employee
+  </a>
+</div>
+
+<div class="flex flex-col gap-4">
+  <app-status-tabs [tabs]="tabs()" />
+  <div class="flex flex-wrap items-end gap-3">
+    <app-text-filter class="sm:w-60" label="Title" name="title" placeholder="Search by title" />
+    <app-text-filter label="Employee first name" name="firstName" />
+    <app-text-filter label="Employee last name" name="lastName" />
+    <app-select-filter label="Type" name="type" all="All types" [options]="types" />
+    <app-clear-filters />
+  </div>
+
+  @if (ownerName(); as name) {
+    <p>
+      <button
+        type="button"
+        class="border-input hover:bg-accent inline-flex h-8 items-center gap-2 rounded-full border ps-3 pe-2 text-[13px] font-medium"
+        (click)="query.filter('userId', null)"
+      >
+        Orders of {{ name }} <ng-icon name="lucideX" aria-hidden="true" /><span class="sr-only"
+          >Remove this filter</span
+        >
+      </button>
+    </p>
+  }
+
+  @if (orders.problem(); as problem) {
+    <app-load-problem [problem]="problem" (retry)="orders.reload()" />
+  } @else if (orders.value(); as page) {
+    @if (page.content.length) {
+      <div class="rounded-card overflow-x-auto border">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th appSort="title">Order</th>
+              <th scope="col">Employee</th>
+              <th appSort="type">Type</th>
+              <th scope="col" class="num">Quantity</th>
+              <th appSort="status">Status</th>
+              <th appSort="createdAt">Created</th>
+              <th scope="col"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (order of page.content; track order.id) {
+              <tr>
+                <td>
+                  <span class="wrap-anywhere">
+                    <a
+                      class="font-medium hover:underline"
+                      [routerLink]="['/admin/orders', order.id]"
+                      >{{ order.title }}</a
+                    >
+                    <span class="text-subtle">&nbsp;#{{ order.id }}</span>
+                  </span>
+                </td>
+                <td data-label="Employee">
+                  <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
+                    {{ order.owner | fullName }}
+                    @if (order.owner.id === auth.user()?.id) {
+                      <app-tag>You</app-tag>
+                    }
+                  </span>
+                </td>
+                <td data-label="Type">{{ typeLabel(order.type) }}</td>
+                <td data-label="Quantity" class="num">{{ order.quantity ?? '—' }}</td>
+                <td data-label="Status">
+                  <span class="inline-flex flex-wrap gap-1.5">
+                    <app-status [status]="order.status" />
+                    @if (order.hasPendingReturn) {
+                      <app-tag icon="lucideUndo2" strong class="self-center"
+                        >Return pending</app-tag
+                      >
+                    }
+                  </span>
+                </td>
+                <td data-label="Created" class="whitespace-nowrap">{{ order.createdAt | day }}</td>
+                <td><app-admin-order-buttons [order]="order" (changed)="reload()" /></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-pagination [page]="page" />
+    } @else {
+      <app-no-results empty="No orders yet." icon="lucideClipboardList" />
+    }
+  } @else {
+    <app-loading-rows />
+  }
+</div>
