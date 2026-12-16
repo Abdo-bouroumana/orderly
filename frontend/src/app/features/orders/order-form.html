@@ -1,0 +1,113 @@
+<form [formRoot]="orderForm" class="flex flex-col gap-6">
+  <app-form-errors [form]="orderForm()" />
+
+  @if (forEmployee()) {
+    @if (chosen(); as person) {
+      <div class="flex flex-col gap-2">
+        <span class="leading-5 font-medium">Employee</span>
+        <div class="border-input flex items-center gap-3 rounded-lg border px-3 py-2.5">
+          <app-initials [person]="person" />
+          <span class="flex min-w-0 flex-1 flex-col">
+            <span class="truncate font-semibold">{{ person | fullName }}</span>
+            <span class="text-muted-foreground truncate text-[13px]">{{ person.email }}</span>
+          </span>
+          <button
+            hlmBtn
+            variant="ghost"
+            size="sm"
+            type="button"
+            class="text-foreground"
+            (click)="changeEmployee()"
+          >
+            Change
+          </button>
+        </div>
+        <app-notice icon="lucideBell">
+          {{ person | fullName }} will be notified that you placed this order.
+        </app-notice>
+      </div>
+    } @else {
+      <app-form-field
+        for="employee"
+        label="Employee"
+        hint="To order for yourself, use My orders."
+        [field]="orderForm.employee"
+      >
+        <app-user-picker
+          inputId="employee"
+          nobody="No active employee with this name."
+          onlyActive
+          [canChoose]="canOrder"
+          [formField]="orderForm.employee"
+        />
+      </app-form-field>
+    }
+  }
+
+  @if (initial(); as order) {
+    <div class="flex flex-col gap-2">
+      <span class="leading-5 font-medium">Type</span>
+      <span
+        class="flex h-11 w-full max-w-[220px] items-center gap-2 rounded-md border bg-neutral-50 px-3 text-neutral-700"
+      >
+        <ng-icon name="lucideLock" class="text-subtle text-base" aria-hidden="true" />
+        {{ order.type === 'PRODUCT' ? 'Product' : 'Service' }}
+      </span>
+      <p class="text-muted-foreground text-[13px]">
+        The type can't be changed. Cancel this order and create a new one instead.
+      </p>
+    </div>
+  } @else {
+    <div class="flex flex-col gap-2">
+      <app-choice-cards label="Type" [choices]="types" [formField]="orderForm.type" />
+      <p class="text-muted-foreground flex items-center gap-1.5 text-[13px]">
+        <ng-icon name="lucideLock" aria-hidden="true" />The type can't be changed later.
+      </p>
+    </div>
+  }
+
+  <app-form-field
+    for="title"
+    label="Title"
+    [hint]="initial() ? undefined : 'Example: &quot;Office chair&quot;'"
+    [field]="orderForm.title"
+    [max]="150"
+  >
+    <input hlmInput id="title" type="text" autocomplete="off" [formField]="orderForm.title" />
+  </app-form-field>
+
+  @if (!isService()) {
+    <app-form-field for="quantity" label="Quantity" [field]="orderForm.quantity">
+      <div>
+        <input
+          hlmInput
+          id="quantity"
+          type="number"
+          inputmode="numeric"
+          class="max-w-40"
+          [formField]="orderForm.quantity"
+        />
+      </div>
+    </app-form-field>
+  }
+
+  <app-form-field
+    for="comment"
+    hint="An administrator reads this to decide."
+    [label]="whyLabel()"
+    [field]="orderForm.comment"
+    [max]="2000"
+  >
+    <textarea hlmTextarea id="comment" rows="7" [formField]="orderForm.comment"></textarea>
+  </app-form-field>
+
+  <div class="border-line flex flex-wrap gap-2 border-t pt-5">
+    <button hlmBtn type="submit" [disabled]="orderForm().submitting()">
+      @if (orderForm().submitting()) {
+        <hlm-spinner aria-hidden="true" />
+      }
+      {{ submitLabel() }}
+    </button>
+    <a hlmBtn variant="outline" [routerLink]="cancelUrl()">Cancel</a>
+  </div>
+</form>
