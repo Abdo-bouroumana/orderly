@@ -1,0 +1,123 @@
+<div class="flex flex-col gap-1.5">
+  <h1 class="page-title">Audit log</h1>
+  <p class="text-muted-foreground">
+    A permanent record of important actions. Entries can't be changed or deleted.
+  </p>
+</div>
+
+<div class="flex flex-col gap-4">
+  <div class="flex flex-wrap items-end gap-3">
+    <div class="flex w-full flex-col gap-1.5 text-[13px] sm:w-[220px]">
+      @if (actorLabel(); as name) {
+        <span class="font-medium">Person</span>
+        <button
+          type="button"
+          class="border-input hover:bg-accent flex h-10 items-center justify-between gap-2 rounded-md border px-3 text-sm"
+          (click)="query.filter('actorId', null)"
+        >
+          <span class="truncate">{{ name }}</span>
+          <ng-icon name="lucideX" class="shrink-0" aria-hidden="true" />
+          <span class="sr-only">Remove this filter</span>
+        </button>
+      } @else {
+        <label class="font-medium" for="person">Person</label>
+        <app-user-picker
+          inputId="person"
+          compact
+          placeholder="Search a user"
+          (valueChange)="choose($event)"
+        />
+      }
+    </div>
+    <div class="flex w-full flex-col gap-1.5 text-[13px] sm:w-[200px]">
+      <label class="font-medium" for="filter-action">Action</label>
+      <hlm-native-select
+        class="w-full"
+        selectId="filter-action"
+        (valueChange)="query.filter('action', $event)"
+      >
+        <option value="" [selected]="!query.value('action')">All actions</option>
+        @for (group of groups; track group.group) {
+          <optgroup [label]="group.group">
+            @for (action of group.actions; track action.value) {
+              <option [value]="action.value" [selected]="query.value('action') === action.value">
+                {{ action.label }}
+              </option>
+            }
+          </optgroup>
+        }
+      </hlm-native-select>
+    </div>
+    <app-select-filter label="About" name="targetType" all="All" [options]="targets" />
+    <app-dates-filter label="Between" />
+    <app-clear-filters />
+  </div>
+
+  @if (log.problem(); as problem) {
+    <app-load-problem [problem]="problem" (retry)="log.reload()" />
+  } @else if (log.value(); as page) {
+    @if (page.content.length) {
+      <div class="rounded-card overflow-x-auto border">
+        <table class="data-table dense min-w-[1000px]">
+          <thead>
+            <tr>
+              <th appSort="createdAt">Date and time</th>
+              <th scope="col">Person</th>
+              <th appSort="action">Action</th>
+              <th scope="col">About</th>
+              <th scope="col">Details</th>
+              <th scope="col">IP address</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.id) {
+              <tr>
+                <td class="whitespace-nowrap tabular-nums">
+                  {{ row.createdAt | date: 'MMM d, y, h:mm:ss a' }}
+                </td>
+                <td class="whitespace-nowrap" [class.italic]="!row.actor">{{ row.who }}</td>
+                <td>{{ row.label }}</td>
+                <td class="whitespace-nowrap">
+                  @if (row.target; as target) {
+                    @if (target.url) {
+                      <a class="text-link" [routerLink]="target.url">{{ target.label }}</a>
+                    } @else {
+                      {{ target.label }}
+                    }
+                  } @else {
+                    <span class="text-subtle">—</span>
+                  }
+                </td>
+                <td class="max-w-md wrap-anywhere">
+                  @if (row.details) {
+                    {{ opened() === row.id ? row.details : row.short }}
+                    @if (row.long) {
+                      <button
+                        type="button"
+                        class="text-link ms-1"
+                        [attr.aria-expanded]="opened() === row.id"
+                        (click)="opened.set(opened() === row.id ? null : row.id)"
+                      >
+                        {{ opened() === row.id ? 'Show less' : 'Show all' }}
+                      </button>
+                    }
+                  } @else {
+                    <span class="text-subtle">—</span>
+                  }
+                </td>
+                <td class="font-mono text-[12.5px] whitespace-nowrap text-neutral-700">
+                  {{ row.ipAddress ?? '—' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-pagination [page]="page" />
+    } @else {
+      <app-no-results empty="Nothing has been recorded yet." icon="lucideScrollText" />
+    }
+  } @else {
+    <app-loading-rows />
+  }
+</div>
