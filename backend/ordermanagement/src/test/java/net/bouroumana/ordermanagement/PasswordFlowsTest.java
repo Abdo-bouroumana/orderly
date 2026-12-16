@@ -1,5 +1,6 @@
 package net.bouroumana.ordermanagement;
 
+import java.util.List;
 import com.jayway.jsonpath.JsonPath;
 import jakarta.servlet.http.Cookie;
 import net.bouroumana.ordermanagement.audit.AuditAction;
@@ -147,5 +148,17 @@ class PasswordFlowsTest extends ApiTestSupport {
 
 	private static String refreshCookie(ResultActions result) {
 		return result.andReturn().getResponse().getCookie(RefreshTokenCookie.NAME).getValue();
+	}
+
+	/** 64 characters is our limit, but BCrypt's is 72 bytes, and "é" takes 2. */
+	@Test
+	void tooLongPasswordsAreRefusedCleanly() throws Exception {
+		for (String tooLong : List.of("a".repeat(65), "é".repeat(40))) {
+			putAs(newUser(), "/api/me/password", """
+					{ "currentPassword": "%s", "newPassword": "%s" }
+					""".formatted(PASSWORD, tooLong))
+					.andExpect(status().isBadRequest())
+					.andExpect(jsonPath("$.errors[0].field").value("newPassword"));
+		}
 	}
 }
