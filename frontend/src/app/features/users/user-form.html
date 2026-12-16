@@ -1,0 +1,49 @@
+<form [formRoot]="userForm" class="flex flex-col gap-6">
+  <app-form-errors [form]="userForm()" />
+
+  <div class="grid items-start gap-x-4 gap-y-6 sm:grid-cols-2">
+    <app-form-field for="firstName" label="First name" [field]="userForm.firstName">
+      <input hlmInput id="firstName" autocomplete="off" [formField]="userForm.firstName" />
+    </app-form-field>
+    <app-form-field for="lastName" label="Last name" [field]="userForm.lastName">
+      <input hlmInput id="lastName" autocomplete="off" [formField]="userForm.lastName" />
+    </app-form-field>
+  </div>
+
+  <app-form-field
+    for="email"
+    label="Email"
+    [hint]="initial() ? emailWarning() : 'The invitation is sent here: check it carefully.'"
+    [field]="userForm.email"
+  >
+    <input hlmInput id="email" type="email" autocomplete="off" [formField]="userForm.email" />
+  </app-form-field>
+
+  @if (canChangeRole()) {
+    <app-choice-cards label="Role" [choices]="roles" [formField]="userForm.role" />
+    @if (roleWarning(); as warning) {
+      <app-notice icon="lucideTriangleAlert" tone="warning" role="status">{{ warning }}</app-notice>
+    }
+  } @else {
+    <app-notice icon="lucideLock">You can't change your own role.</app-notice>
+  }
+
+  @if (!initial()) {
+    <app-notice icon="lucideMail">
+      They'll receive an email with a link to choose their password. It works for 72 hours, and you
+      can send it again.
+    </app-notice>
+  }
+
+  <div class="border-line flex flex-wrap gap-2 border-t pt-5">
+    <button hlmBtn type="submit" [disabled]="userForm().submitting()">
+      @if (userForm().submitting()) {
+        <hlm-spinner aria-hidden="true" />
+      } @else if (!initial()) {
+        <ng-icon name="lucideSend" aria-hidden="true" />
+      }
+      {{ initial() ? 'Save changes' : 'Create and send the invitation' }}
+    </button>
+    <a hlmBtn variant="outline" [routerLink]="cancelUrl()">Cancel</a>
+  </div>
+</form>

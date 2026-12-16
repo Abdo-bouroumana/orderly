@@ -1,0 +1,132 @@
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <h1 class="page-title">Users</h1>
+  <a hlmBtn routerLink="new"><ng-icon name="lucideUserPlus" aria-hidden="true" />New user</a>
+</div>
+
+<div class="flex flex-col gap-4">
+  <div class="flex flex-wrap items-end gap-3">
+    <app-text-filter class="sm:w-40" label="First name" name="firstName" />
+    <app-text-filter class="sm:w-40" label="Last name" name="lastName" />
+    <app-text-filter class="sm:w-[220px]" label="Email" name="email" />
+    <app-select-filter class="sm:w-36" label="Role" name="role" all="All roles" [options]="roles" />
+    <app-select-filter label="Status" name="status" all="All statuses" [options]="statuses" />
+    <label class="flex h-10 items-center gap-2.5 font-medium">
+      <hlm-switch
+        aria-label="Show deleted"
+        [checked]="showDeleted()"
+        (checkedChange)="query.filter('deleted', $event ? 'true' : null)"
+      />
+      Show deleted
+    </label>
+    <app-clear-filters />
+  </div>
+
+  @if (showDeleted()) {
+    <app-notice icon="lucideTrash2" tone="strong" class="items-center">
+      You are seeing <strong>deleted accounts only</strong>. Turn off "Show deleted" to see the
+      other accounts.
+      <button
+        action
+        hlmBtn
+        variant="outline"
+        size="sm"
+        type="button"
+        class="text-foreground"
+        (click)="query.filter('deleted', null)"
+      >
+        Show all accounts
+      </button>
+    </app-notice>
+  }
+
+  @if (users.problem(); as problem) {
+    <app-load-problem [problem]="problem" (retry)="users.reload()" />
+  } @else if (users.value(); as page) {
+    @if (page.content.length) {
+      <div class="rounded-card overflow-x-auto border">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th appSort="lastName">Name</th>
+              <th appSort="email">Email</th>
+              <th appSort="role">Role</th>
+              <th appSort="status">Status</th>
+              <th appSort="lastLoginAt">Last sign-in</th>
+              <th appSort="createdAt">Created</th>
+              <th scope="col"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (user of page.content; track user.id) {
+              <tr>
+                <td>
+                  <span class="inline-flex flex-wrap items-center gap-1.5 wrap-anywhere">
+                    <a
+                      class="font-medium hover:underline"
+                      [routerLink]="['/admin/users', user.id]"
+                      >{{ user | fullName }}</a
+                    >
+                    @if (user.id === auth.user()?.id) {
+                      <app-tag>You</app-tag>
+                    }
+                    @if (user.founder) {
+                      <app-tag icon="lucideLock" strong>Founder</app-tag>
+                    }
+                  </span>
+                </td>
+                <td data-label="Email" class="wrap-anywhere">{{ user.email }}</td>
+                <td data-label="Role">{{ user.role === 'ADMIN' ? 'Admin' : 'User' }}</td>
+                <td data-label="Status">
+                  <app-status [status]="user.deleted ? 'DELETED' : user.status" />
+                </td>
+                <td data-label="Last sign-in" class="whitespace-nowrap">
+                  {{ user.lastLoginAt ? (user.lastLoginAt | day) : 'Never' }}
+                </td>
+                <td data-label="Created" class="whitespace-nowrap">{{ user.createdAt | day }}</td>
+                <td>
+                  <div class="flex justify-end max-md:w-full">
+                    @if (user.founder) {
+                      <button
+                        hlmBtn
+                        variant="outline"
+                        size="icon-sm"
+                        type="button"
+                        class="bg-accent text-neutral-600"
+                        hlmTooltip="The founder account can't be changed."
+                        position="left"
+                        aria-label="The founder account can't be changed."
+                      >
+                        <ng-icon name="lucideLock" aria-hidden="true" />
+                      </button>
+                    }
+                    @if (user.allowedActions.includes('RESTORE')) {
+                      <button
+                        hlmBtn
+                        variant="outline"
+                        size="sm"
+                        type="button"
+                        (click)="after(actions.restore(user))"
+                      >
+                        <ng-icon name="lucideRotateCcw" aria-hidden="true" />Restore
+                      </button>
+                    }
+                    <app-user-menu [user]="user" (changed)="users.reload()" />
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-pagination [page]="page" />
+    } @else {
+      <app-no-results
+        icon="lucideUsers"
+        [empty]="showDeleted() ? 'There are no deleted accounts.' : 'No users yet.'"
+        [filtered]="showDeleted() ? false : undefined"
+      />
+    }
+  } @else {
+    <app-loading-rows />
+  }
+</div>

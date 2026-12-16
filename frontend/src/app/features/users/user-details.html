@@ -1,0 +1,167 @@
+@if (user.problem(); as problem) {
+  @if (problem.status === 404 || problem.status === 400) {
+    <h1 class="page-title">This user doesn't exist.</h1>
+    <p><a class="text-link" routerLink="/admin/users">Back to Users</a></p>
+  } @else {
+    <app-load-problem [problem]="problem" (retry)="user.reload()" />
+  }
+} @else if (user.value(); as user) {
+  @let can = user.allowedActions;
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div class="flex min-w-0 items-center gap-4">
+      <app-initials [person]="user" size="lg" />
+      <div class="flex min-w-0 flex-col gap-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="page-title wrap-anywhere">{{ user | fullName }}</h1>
+          <app-status [status]="user.deleted ? 'DELETED' : user.status" />
+          <span class="border-input rounded-full border px-2 text-xs leading-5 font-medium">
+            {{ user.role === 'ADMIN' ? 'Admin' : 'User' }}
+          </span>
+          @if (me()) {
+            <app-tag>You</app-tag>
+          }
+          @if (user.founder) {
+            <app-tag icon="lucideLock" strong>Founder</app-tag>
+          }
+        </div>
+        <span class="text-muted-foreground wrap-anywhere">{{ user.email }}</span>
+      </div>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      @if (canOrder()) {
+        <a hlmBtn routerLink="/admin/orders/new" [queryParams]="{ userId: user.id }">
+          <ng-icon name="lucidePlus" aria-hidden="true" />New order for this user
+        </a>
+      }
+      @if (can.includes('RESTORE')) {
+        <button hlmBtn type="button" (click)="after(actions.restore(user))">
+          <ng-icon name="lucideRotateCcw" aria-hidden="true" />Restore
+        </button>
+      }
+      @if (can.includes('EDIT')) {
+        <a hlmBtn variant="outline" routerLink="edit">
+          <ng-icon name="lucidePencil" aria-hidden="true" />Edit
+        </a>
+      }
+      <app-user-menu [user]="user" [withEdit]="false" (changed)="reload()" />
+    </div>
+  </div>
+
+  @if (user.deleted) {
+    <app-notice icon="lucideTrash2">
+      This account is deleted. Restoring it doesn't bring back its cancelled orders.
+    </app-notice>
+  } @else if (user.founder) {
+    <app-notice icon="lucideLock">
+      The founder account is protected: nobody can change it.
+    </app-notice>
+  } @else if (me()) {
+    <app-notice icon="lucideLock">
+      You can't change your own role, deactivate or delete your own account.
+    </app-notice>
+  } @else if (user.status === 'INVITED') {
+    <app-notice icon="lucideMail" class="items-center">
+      Waiting for {{ user.firstName }} to choose a password. The link works for 72 hours.
+      <button
+        action
+        hlmBtn
+        variant="outline"
+        size="sm"
+        type="button"
+        (click)="after(actions.resendInvitation(user))"
+      >
+        <ng-icon name="lucideSend" aria-hidden="true" />Resend invitation
+      </button>
+    </app-notice>
+  } @else if (user.status === 'INACTIVE') {
+    <app-notice icon="lucideBan">
+      This person can't sign in. Their open orders were cancelled.
+    </app-notice>
+  }
+
+  <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,4fr)]">
+    <section class="rounded-card flex flex-col gap-2 border p-5 md:p-6">
+      <h2 class="card-title">Information</h2>
+      <dl>
+        <app-detail label="Email">{{ user.email }}</app-detail>
+        <app-detail label="Role">{{ user.role === 'ADMIN' ? 'Admin' : 'User' }}</app-detail>
+        <app-detail label="Status">
+          <app-status [status]="user.deleted ? 'DELETED' : user.status" />
+        </app-detail>
+        <app-detail label="Account created">{{ user.createdAt | day }}</app-detail>
+        <app-detail label="Last sign-in">
+          {{ user.lastLoginAt ? (user.lastLoginAt | dayAndTime) : 'Never' }}
+        </app-detail>
+      </dl>
+    </section>
+
+    @if (!user.founder) {
+      <section class="rounded-card flex min-w-0 flex-col gap-4 border p-5 md:p-6">
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="card-title">Orders of this user</h2>
+          @if (orders.value()?.totalElements) {
+            <a
+              class="text-link inline-flex items-center gap-1.5"
+              routerLink="/admin/orders"
+              [queryParams]="{ userId: user.id }"
+              >See all<ng-icon name="lucideArrowRight" aria-hidden="true"
+            /></a>
+          }
+        </div>
+        @if (orders.problem(); as problem) {
+          <app-load-problem [problem]="problem" (retry)="orders.reload()" />
+        } @else if (orders.value(); as page) {
+          @if (page.content.length) {
+            <div class="overflow-x-auto rounded-lg border">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Order</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Created</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (order of page.content; track order.id) {
+                    <tr>
+                      <td>
+                        <span class="wrap-anywhere">
+                          <a
+                            class="font-medium hover:underline"
+                            [routerLink]="['/admin/orders', order.id]"
+                            >{{ order.title }}</a
+                          >
+                          <span class="text-subtle">&nbsp;#{{ order.id }}</span>
+                        </span>
+                      </td>
+                      <td data-label="Type">{{ typeLabel(order.type) }}</td>
+                      <td data-label="Status"><app-status [status]="order.status" /></td>
+                      <td data-label="Created" class="whitespace-nowrap">
+                        {{ order.createdAt | day }}
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <div class="text-muted-foreground flex flex-col items-center gap-3 py-6">
+              <span
+                class="bg-muted flex size-12 items-center justify-center rounded-full border text-xl"
+                aria-hidden="true"
+              >
+                <ng-icon name="lucideInbox" class="text-foreground" />
+              </span>
+              No orders yet.
+            </div>
+          }
+        } @else {
+          <app-loading-rows />
+        }
+      </section>
+    }
+  </div>
+} @else {
+  <app-loading-rows />
+}
