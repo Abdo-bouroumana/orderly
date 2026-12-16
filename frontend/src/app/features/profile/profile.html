@@ -1,0 +1,98 @@
+<h1 class="page-title">Profile</h1>
+
+<div class="grid items-start gap-6 lg:grid-cols-2">
+  @if (auth.user(); as user) {
+    <section class="rounded-card flex flex-col gap-2 border p-5 md:p-6">
+      <h2 class="card-title">My information</h2>
+      <dl>
+        <app-detail label="Name">{{ user | fullName }}</app-detail>
+        <app-detail label="Email">{{ user.email }}</app-detail>
+        <app-detail label="Role">
+          <span class="border-input rounded-full border px-2 py-0.5 text-xs font-medium">
+            {{ user.role === 'ADMIN' ? 'Admin' : 'User' }}
+          </span>
+        </app-detail>
+        <app-detail label="Account created">{{ user.createdAt | day }}</app-detail>
+        <app-detail label="Last sign-in">{{ user.lastLoginAt | dayAndTime }}</app-detail>
+      </dl>
+      <p class="text-muted-foreground flex items-center gap-1.5 text-[13px]">
+        <ng-icon name="lucideInfo" class="shrink-0" aria-hidden="true" />
+        Something wrong? Ask an administrator to correct it.
+      </p>
+    </section>
+  }
+
+  <section class="rounded-card flex flex-col gap-4 border p-5 md:p-6">
+    <h2 class="card-title">Change my password</h2>
+    <form [formRoot]="passwordForm" class="flex flex-col gap-5">
+      <app-form-errors [form]="passwordForm()" />
+      <!-- For password managers: which account this password belongs to -->
+      <input type="text" autocomplete="username" hidden readonly [value]="auth.user()?.email" />
+
+      <app-form-field
+        for="current-password"
+        label="Current password"
+        [field]="passwordForm.currentPassword"
+      >
+        <app-reveal-password>
+          <input
+            #password
+            hlmInput
+            id="current-password"
+            type="password"
+            autocomplete="current-password"
+            [formField]="passwordForm.currentPassword"
+          />
+        </app-reveal-password>
+      </app-form-field>
+
+      <app-form-field
+        for="new-password"
+        label="New password"
+        hint="At least 8 characters, different from your email."
+        [field]="passwordForm.newPassword"
+      >
+        <app-reveal-password>
+          <input
+            #password
+            hlmInput
+            id="new-password"
+            type="password"
+            autocomplete="new-password"
+            [formField]="passwordForm.newPassword"
+          />
+        </app-reveal-password>
+      </app-form-field>
+      <app-long-enough [password]="passwordForm.newPassword().value()" />
+
+      <app-form-field
+        for="confirmation"
+        label="Confirm the new password"
+        [field]="passwordForm.confirmation"
+      >
+        <app-reveal-password>
+          <input
+            #password
+            hlmInput
+            id="confirmation"
+            type="password"
+            autocomplete="new-password"
+            [formField]="passwordForm.confirmation"
+          />
+        </app-reveal-password>
+      </app-form-field>
+
+      <app-notice icon="lucideLogOut">
+        You'll stay signed in here, and be signed out on your other devices.
+      </app-notice>
+      <button hlmBtn type="submit" class="self-start" [disabled]="passwordForm().submitting()">
+        @if (passwordForm().submitting()) {
+          <hlm-spinner aria-hidden="true" />
+        } @else {
+          <ng-icon name="lucideKeyRound" aria-hidden="true" />
+        }
+        Change password
+      </button>
+    </form>
+  </section>
+</div>
