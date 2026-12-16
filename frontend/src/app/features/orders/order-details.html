@@ -1,0 +1,151 @@
+@if (order.problem(); as problem) {
+  @if (problem.status === 404 || problem.status === 400) {
+    <h1 class="page-title">This order doesn't exist.</h1>
+    <p><a class="text-link" routerLink="/my/orders">Back to My orders</a></p>
+  } @else {
+    <app-load-problem [problem]="problem" (retry)="order.reload()" />
+  }
+} @else if (order.value(); as order) {
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div class="flex min-w-0 flex-wrap items-center gap-2.5">
+      <h1 class="page-title wrap-anywhere">{{ order.title }}</h1>
+      <span class="text-subtle text-xl">#{{ order.id }}</span>
+      <app-status [status]="order.status" />
+    </div>
+    <div class="flex flex-wrap gap-2">
+      @if (order.allowedActions.includes('EDIT')) {
+        <a hlmBtn variant="outline" routerLink="edit">
+          <ng-icon name="lucidePencil" aria-hidden="true" />Edit
+        </a>
+      }
+      @if (order.allowedActions.includes('CANCEL')) {
+        <button
+          hlmBtn
+          variant="destructive-outline"
+          type="button"
+          (click)="after(actions.cancelMine(order))"
+        >
+          <ng-icon name="lucideX" aria-hidden="true" />Cancel order
+        </button>
+      }
+      @if (order.allowedActions.includes('REQUEST_RETURN')) {
+        <button hlmBtn type="button" (click)="after(actions.requestReturn(order))">
+          <ng-icon name="lucideUndo2" aria-hidden="true" />Request a return
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (order.status === 'CANCELLED') {
+    <app-notice icon="lucideBan">
+      Cancelled
+      {{ order.cancelledBy ? 'by ' + (order.cancelledBy | fullName) : 'automatically' }} on
+      {{ order.cancelledAt | day }}.
+      @if (order.cancelReason) {
+        Reason: {{ order.cancelReason }}
+      }
+    </app-notice>
+  }
+
+  <section class="rounded-card flex flex-col gap-5 border p-5 md:p-6">
+    <h2 class="card-title">Progress</h2>
+    <app-order-progress [order]="order" />
+  </section>
+
+  <section class="rounded-card flex flex-col gap-2 border p-5 md:p-6">
+    <h2 class="card-title">Details</h2>
+    <dl>
+      <app-detail label="Type">{{ typeLabel(order.type) }}</app-detail>
+      @if (order.type === 'PRODUCT') {
+        <app-detail label="Quantity">{{ order.quantity }}</app-detail>
+      }
+      <app-detail label="Why it's needed">
+        <span
+          class="block leading-relaxed whitespace-pre-line"
+          [textContent]="order.comment"
+        ></span>
+      </app-detail>
+      <app-detail label="Created">{{ order.createdAt | dayAndTime }}</app-detail>
+      @if (order.createdBy.id !== order.owner.id) {
+        <app-detail label="Placed by">{{ order.createdBy | fullName }}, for you</app-detail>
+      }
+      <app-detail label="Last change">{{ order.updatedAt | dayAndTime }}</app-detail>
+      @if (order.deliveredAt) {
+        <app-detail label="Delivered">{{ order.deliveredAt | dayAndTime }}</app-detail>
+      }
+      @if (order.returnWindowEndsAt) {
+        <app-detail [label]="returnPeriodOver() ? 'Return period ended' : 'Return possible until'">
+          <span class="font-semibold">{{ order.returnWindowEndsAt | dayAndTime }}</span>
+        </app-detail>
+      }
+      @if (order.cancelledAt) {
+        <app-detail label="Cancelled">
+          {{ order.cancelledAt | dayAndTime }},
+          {{ order.cancelledBy ? 'by ' + (order.cancelledBy | fullName) : 'automatically' }}
+        </app-detail>
+      }
+      @if (order.cancelReason) {
+        <app-detail label="Reason">{{ order.cancelReason }}</app-detail>
+      }
+    </dl>
+  </section>
+
+  @if (order.returnWindowEndsAt) {
+    <section class="rounded-card flex flex-col gap-3.5 border p-5 md:p-6">
+      <h2 class="card-title">Return requests</h2>
+      @if (returnPeriodOver()) {
+        <p class="flex items-center gap-1.5 text-[13px] text-neutral-800">
+          <ng-icon name="lucideInfo" class="shrink-0" aria-hidden="true" />
+          The 7-day return period ended on {{ order.returnWindowEndsAt | day }}.
+        </p>
+      } @else if (order.allowedActions.includes('REQUEST_RETURN')) {
+        <p class="flex items-center gap-1.5 text-[13px] text-neutral-800">
+          <ng-icon name="lucideInfo" class="shrink-0" aria-hidden="true" />
+          Something wrong? You can request a return until {{ order.returnWindowEndsAt | day }}.
+        </p>
+      }
+      @for (request of order.returnRequests; track request.id) {
+        <article class="flex flex-col gap-3 rounded-lg border p-4">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <app-status [status]="request.status" />
+            <span class="text-muted-foreground text-[13px]"
+              >Sent {{ request.createdAt | day }}</span
+            >
+            @if (request.allowedActions.includes('WITHDRAW')) {
+              <button
+                hlmBtn
+                variant="outline"
+                size="sm"
+                type="button"
+                class="ms-auto"
+                (click)="after(returnActions.withdraw(request))"
+              >
+                <ng-icon name="lucideUndo2" aria-hidden="true" />Withdraw
+              </button>
+            }
+          </div>
+          <div class="flex flex-col gap-1">
+            <span class="caps">Your explanation</span>
+            <p
+              class="leading-relaxed wrap-break-word whitespace-pre-line"
+              [textContent]="request.reason"
+            ></p>
+          </div>
+          @if (request.decidedBy; as admin) {
+            <div
+              class="border-line flex flex-col gap-1 rounded-md border bg-neutral-50 px-3.5 py-3"
+            >
+              <span class="caps">Answer</span>
+              <p class="wrap-break-word whitespace-pre-line">
+                {{ admin | fullName }}, {{ request.decidedAt | day
+                }}{{ request.adminComment ? ': ' + request.adminComment : '. No comment.' }}
+              </p>
+            </div>
+          }
+        </article>
+      }
+    </section>
+  }
+} @else {
+  <app-loading-rows />
+}

@@ -1,0 +1,168 @@
+@let page = orders.value();
+@let firstVisit = page && !page.totalElements && !query.isFiltered();
+
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <h1 class="page-title">My orders</h1>
+  @if (!firstVisit) {
+    <a hlmBtn routerLink="new"><ng-icon name="lucidePlus" aria-hidden="true" />New order</a>
+  }
+</div>
+
+@if (firstVisit) {
+  <section class="rounded-card flex flex-col items-center gap-5 border px-6 py-16 text-center">
+    <span
+      class="bg-primary flex size-12 items-center justify-center rounded-full text-2xl text-white"
+      aria-hidden="true"
+    >
+      <ng-icon name="lucidePackage" />
+    </span>
+    <div class="flex max-w-[460px] flex-col gap-2">
+      <h2 class="text-xl font-semibold tracking-tight">You haven't ordered anything yet.</h2>
+      <p class="text-muted-foreground text-[15px] leading-relaxed">
+        Need a chair, a screen or a repair for your office? Ask for it here and follow it until it
+        arrives.
+      </p>
+    </div>
+    <a hlmBtn size="lg" routerLink="new"
+      ><ng-icon name="lucidePlus" aria-hidden="true" />New order</a
+    >
+    <ol
+      class="border-line mt-3 grid w-full max-w-[720px] gap-5 border-t pt-6 text-left sm:grid-cols-3"
+    >
+      @for (
+        step of [
+          { title: 'Ask', text: 'Say what you need and why.' },
+          { title: 'Review', text: 'An administrator confirms your order.' },
+          { title: 'Delivery', text: "You're notified at each step." },
+        ];
+        track step.title
+      ) {
+        <li class="flex items-start gap-3">
+          <span
+            class="border-input flex size-7 shrink-0 items-center justify-center rounded-full border text-[13px] font-semibold"
+            aria-hidden="true"
+            >{{ $index + 1 }}</span
+          >
+          <span class="flex flex-col gap-0.5">
+            <span class="font-semibold">{{ step.title }}</span>
+            <span class="text-muted-foreground text-[13px]">{{ step.text }}</span>
+          </span>
+        </li>
+      }
+    </ol>
+  </section>
+} @else {
+  <div class="flex flex-col gap-4">
+    <div class="flex flex-wrap items-end gap-3">
+      <app-text-filter
+        class="sm:w-[280px]"
+        label="Title"
+        name="title"
+        placeholder="Search by title"
+      />
+      <app-select-filter label="Type" name="type" all="All types" [options]="types" />
+      <app-select-filter
+        class="sm:w-[180px]"
+        label="Status"
+        name="status"
+        all="All statuses"
+        [options]="statuses"
+      />
+      <app-clear-filters />
+    </div>
+
+    @if (orders.problem(); as problem) {
+      <app-load-problem [problem]="problem" (retry)="orders.reload()" />
+    } @else if (!page) {
+      <app-loading-rows />
+    } @else if (!page.content.length) {
+      <app-no-results empty="You haven't ordered anything yet." />
+    } @else {
+      <div class="rounded-card overflow-x-auto border">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th appSort="title">Order</th>
+              <th appSort="type">Type</th>
+              <th scope="col" class="num">Quantity</th>
+              <th appSort="status">Status</th>
+              <th appSort="createdAt">Created</th>
+              <th scope="col"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (order of page.content; track order.id) {
+              <tr>
+                <td>
+                  <span class="wrap-anywhere">
+                    <a
+                      class="font-medium hover:underline"
+                      [routerLink]="['/my/orders', order.id]"
+                      >{{ order.title }}</a
+                    >
+                    <span class="text-subtle">&nbsp;#{{ order.id }}</span>
+                  </span>
+                </td>
+                <td data-label="Type">{{ typeLabel(order.type) }}</td>
+                <td data-label="Quantity" class="num">{{ order.quantity ?? '—' }}</td>
+                <td data-label="Status">
+                  <span class="inline-flex flex-wrap gap-1.5">
+                    <app-status [status]="order.status" />
+                    @if (order.hasPendingReturn) {
+                      <app-tag icon="lucideUndo2" strong class="self-center"
+                        >Return pending</app-tag
+                      >
+                    }
+                  </span>
+                </td>
+                <td data-label="Created" class="whitespace-nowrap">{{ order.createdAt | day }}</td>
+                <td>
+                  @if (order.allowedActions.length) {
+                    <div class="flex flex-wrap justify-end gap-1.5 max-md:w-full max-md:pt-1.5">
+                      @if (order.allowedActions.includes('EDIT')) {
+                        <a
+                          hlmBtn
+                          variant="outline"
+                          size="sm"
+                          [routerLink]="['/my/orders', order.id, 'edit']"
+                          [attr.aria-label]="'Edit ' + order.title"
+                        >
+                          <ng-icon name="lucidePencil" aria-hidden="true" />Edit
+                        </a>
+                      }
+                      @if (order.allowedActions.includes('CANCEL')) {
+                        <button
+                          hlmBtn
+                          variant="outline"
+                          size="sm"
+                          type="button"
+                          [attr.aria-label]="'Cancel ' + order.title"
+                          (click)="after(actions.cancelMine(order))"
+                        >
+                          <ng-icon name="lucideX" aria-hidden="true" />Cancel
+                        </button>
+                      }
+                      @if (order.allowedActions.includes('REQUEST_RETURN')) {
+                        <button
+                          hlmBtn
+                          variant="outline"
+                          size="sm"
+                          type="button"
+                          [attr.aria-label]="'Request a return of ' + order.title"
+                          (click)="after(actions.requestReturn(order))"
+                        >
+                          <ng-icon name="lucideUndo2" aria-hidden="true" />Request a return
+                        </button>
+                      }
+                    </div>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-pagination [page]="page" />
+    }
+  </div>
+}
