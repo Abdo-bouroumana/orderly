@@ -5,6 +5,7 @@ import java.time.Instant;
 /**
  * The logged-in user, as sent to the frontend (docs/api-contract.md, UserProfile).
  * Lists exactly what leaves the server: never the password hash.
+ * founder lets the frontend hide "My space": the founder never has orders (BR-10).
  */
 public record UserProfile(
         Long id,
@@ -12,6 +13,7 @@ public record UserProfile(
         String lastName,
         String email,
         Role role,
+        boolean founder,
         Instant createdAt,
         Instant lastLoginAt) {
 
@@ -22,6 +24,7 @@ public record UserProfile(
                 user.getLastName(),
                 user.getEmail(),
                 user.getRole(),
+                user.isFounder(),
                 user.getCreatedAt(),
                 user.getLastLoginAt());
     }

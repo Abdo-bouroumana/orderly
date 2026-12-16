@@ -53,6 +53,7 @@ class JwtAuthenticationTest {
 				.andExpect(jsonPath("$.firstName").value("Jane"))
 				.andExpect(jsonPath("$.lastName").value("Doe"))
 				.andExpect(jsonPath("$.email").value("jane.doe@test.local"))
+				.andExpect(jsonPath("$.founder").value(false))
 				.andExpect(jsonPath("$.role").value("USER"))
 				.andExpect(jsonPath("$.createdAt").exists())
 				// The DTO never exposes the hash or internal fields
