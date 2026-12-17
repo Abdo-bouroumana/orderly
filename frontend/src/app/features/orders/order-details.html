@@ -74,7 +74,7 @@
         <app-detail label="Delivered">{{ order.deliveredAt | dayAndTime }}</app-detail>
       }
       @if (order.returnWindowEndsAt) {
-        <app-detail [label]="returnPeriodOver() ? 'Return period ended' : 'Return possible until'">
+        <app-detail [label]="returnDateLabel()">
           <span class="font-semibold">{{ order.returnWindowEndsAt | dayAndTime }}</span>
         </app-detail>
       }

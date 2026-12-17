@@ -33,7 +33,8 @@ public interface ReturnRequestRepository extends JpaRepository<ReturnRequest, Lo
     @EntityGraph(attributePaths = {"order", "order.user", "decidedBy"})
     List<ReturnRequest> findByOrderIdOrderByCreatedAtDesc(Long orderId);
 
-    boolean existsByOrderIdAndStatus(Long orderId, ReturnRequestStatus status);
+    @Query("select distinct r.status from ReturnRequest r where r.order.id = :orderId")
+    Set<ReturnRequestStatus> findStatusesByOrderId(@Param("orderId") Long orderId);
 
     /** Which of these orders have a request in this status: one query for a whole page of orders. */
     @Query("select r.order.id from ReturnRequest r where r.status = :status and r.order.id in :orderIds")

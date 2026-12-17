@@ -45,7 +45,13 @@ export class OrderDetails {
   readonly id = input.required<string>();
   protected readonly order = apiResource<Order>(() => `${ordersUrl('me')}/${this.id()}`);
 
-  /** Why a return isn't possible (any more), or until when it is. */
+  /** What the end of the 7 days means: after an accepted return, no other one is possible. */
+  protected readonly returnDateLabel = computed(() => {
+    if (this.returnPeriodOver()) return 'Return period ended';
+    const accepted = this.order.value()?.returnRequests.some((r) => r.status === 'ACCEPTED');
+    return accepted ? 'Return period ends' : 'Return possible until';
+  });
+
   protected readonly returnPeriodOver = computed(() => {
     const end = this.order.value()?.returnWindowEndsAt;
     return !!end && new Date(end).getTime() <= Date.now();

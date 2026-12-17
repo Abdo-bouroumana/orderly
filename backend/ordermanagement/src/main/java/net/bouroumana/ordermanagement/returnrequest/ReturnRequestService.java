@@ -49,13 +49,13 @@ public class ReturnRequestService {
 
     // --- The owner -------------------------------------------------------------------
 
-    /** R1, RET-01/02/05: a delivered product, within 7 days, no other pending request. */
+    /** R1, RET-01/02/05: a delivered product, within 7 days, none pending or already accepted. */
     @Transactional
     public ReturnRequestResponse request(AuthenticatedUser me, Long orderId, ReturnRequests.Create body) {
         Order order = orderRepository.findByIdAndUserId(orderId, me.id())
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "Order not found."));
-        boolean hasPending = returnRequestRepository.existsByOrderIdAndStatus(orderId, ReturnRequestStatus.PENDING);
-        orderPolicy.requireOwnerCan(order, OrderAction.REQUEST_RETURN, hasPending);
+        orderPolicy.requireOwnerCan(order, OrderAction.REQUEST_RETURN,
+                returnRequestRepository.findStatusesByOrderId(orderId));
 
         ReturnRequest request = new ReturnRequest();
         request.setOrder(order);

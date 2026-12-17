@@ -161,6 +161,20 @@ class ReturnRequestsTest extends ApiTestSupport {
 		pendingReturn(me, order);
 	}
 
+	/** RET-05: the page, the list and the API itself must all agree. */
+	@Test
+	void anAcceptedReturnIsTheLastOne() throws Exception {
+		User me = newUser();
+		long order = delivered(me);
+		postAs(founder(), "/api/admin/return-requests/" + pendingReturn(me, order) + "/accept", null);
+
+		getAs(me, "/api/me/orders/" + order).andExpect(jsonPath("$.allowedActions").isEmpty());
+		getAs(me, "/api/me/orders").andExpect(jsonPath("$.content[0].allowedActions").isEmpty());
+		postAs(me, "/api/me/orders/" + order + "/return-requests", "{ \"reason\": \"The other one too.\" }")
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("RETURN_ALREADY_ACCEPTED"));
+	}
+
 	@Test
 	void anAdminCantDecideOnTheirOwnReturn() throws Exception {
 		User admin = newAdmin();

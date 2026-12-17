@@ -3,6 +3,7 @@ package net.bouroumana.ordermanagement.order;
 import net.bouroumana.ordermanagement.auth.AuthenticatedUser;
 import net.bouroumana.ordermanagement.common.error.BusinessException;
 import net.bouroumana.ordermanagement.common.error.ErrorCode;
+import net.bouroumana.ordermanagement.returnrequest.ReturnRequestStatus;
 import net.bouroumana.ordermanagement.user.Role;
 import net.bouroumana.ordermanagement.user.User;
 import org.junit.jupiter.api.Test;
@@ -11,6 +12,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Set;
 
 import static net.bouroumana.ordermanagement.order.OrderAction.CANCEL;
 import static net.bouroumana.ordermanagement.order.OrderAction.CONFIRM;
@@ -34,24 +36,24 @@ class OrderPolicyTest {
 
 	@Test
 	void ownerCanEditAndCancelAPendingOrder() {
-		assertThat(policy.ownerActions(order(OrderStatus.PENDING), false)).containsExactly(EDIT, CANCEL);
+		assertThat(policy.ownerActions(order(OrderStatus.PENDING), Set.of())).containsExactly(EDIT, CANCEL);
 	}
 
 	@Test
 	void ownerCanOnlyCancelAConfirmedOrder() {
-		assertThat(policy.ownerActions(order(OrderStatus.CONFIRMED), false)).containsExactly(CANCEL);
+		assertThat(policy.ownerActions(order(OrderStatus.CONFIRMED), Set.of())).containsExactly(CANCEL);
 	}
 
 	@Test
 	void ownerCanDoNothingWithACancelledOrder() {
-		assertThat(policy.ownerActions(order(OrderStatus.CANCELLED), false)).isEmpty();
+		assertThat(policy.ownerActions(order(OrderStatus.CANCELLED), Set.of())).isEmpty();
 	}
 
 	@Test
 	void deliveredProductCanBeReturnedWithinSevenDays() {
 		Order order = delivered(OrderType.PRODUCT, NOW.minus(Duration.ofDays(6)));
 
-		assertThat(policy.ownerActions(order, false)).containsExactly(REQUEST_RETURN);
+		assertThat(policy.ownerActions(order, Set.of())).containsExactly(REQUEST_RETURN);
 		assertThat(policy.returnWindowEndsAt(order)).isEqualTo(NOW.plus(Duration.ofDays(1)));
 	}
 
@@ -59,9 +61,9 @@ class OrderPolicyTest {
 	void returnWindowClosesAfterSevenDays() {
 		Order order = delivered(OrderType.PRODUCT, NOW.minus(Duration.ofDays(7)));
 
-		assertThat(policy.ownerActions(order, false)).isEmpty();
+		assertThat(policy.ownerActions(order, Set.of())).isEmpty();
 		assertRefused(ErrorCode.RETURN_WINDOW_CLOSED,
-				() -> policy.requireOwnerCan(order, REQUEST_RETURN, false));
+				() -> policy.requireOwnerCan(order, REQUEST_RETURN, Set.of()));
 	}
 
 	@Test
@@ -69,26 +71,44 @@ class OrderPolicyTest {
 		Order order = delivered(OrderType.SERVICE, NOW.minus(Duration.ofDays(1)));
 
 		assertThat(policy.returnWindowEndsAt(order)).isNull();
-		assertRefused(ErrorCode.RETURN_NOT_ALLOWED, () -> policy.requireOwnerCan(order, REQUEST_RETURN, false));
+		assertRefused(ErrorCode.RETURN_NOT_ALLOWED, () -> policy.requireOwnerCan(order, REQUEST_RETURN, Set.of()));
 	}
 
 	@Test
 	void onlyOnePendingReturnAtATime() {
 		Order order = delivered(OrderType.PRODUCT, NOW.minus(Duration.ofDays(1)));
 
-		assertThat(policy.ownerActions(order, true)).isEmpty();
-		assertRefused(ErrorCode.RETURN_ALREADY_PENDING, () -> policy.requireOwnerCan(order, REQUEST_RETURN, true));
+		assertThat(policy.ownerActions(order, Set.of(ReturnRequestStatus.PENDING))).isEmpty();
+		assertRefused(ErrorCode.RETURN_ALREADY_PENDING,
+				() -> policy.requireOwnerCan(order, REQUEST_RETURN, Set.of(ReturnRequestStatus.PENDING)));
+	}
+
+	@Test
+	void noNewReturnOnceOneWasAccepted() {
+		Order order = delivered(OrderType.PRODUCT, NOW.minus(Duration.ofDays(1)));
+		Set<ReturnRequestStatus> returns = Set.of(ReturnRequestStatus.REJECTED, ReturnRequestStatus.ACCEPTED);
+
+		assertThat(policy.ownerActions(order, returns)).isEmpty();
+		assertRefused(ErrorCode.RETURN_ALREADY_ACCEPTED, () -> policy.requireOwnerCan(order, REQUEST_RETURN, returns));
+	}
+
+	@Test
+	void aRejectedOrWithdrawnReturnAllowsANewOne() {
+		Order order = delivered(OrderType.PRODUCT, NOW.minus(Duration.ofDays(1)));
+
+		assertThat(policy.ownerActions(order, Set.of(ReturnRequestStatus.REJECTED, ReturnRequestStatus.WITHDRAWN)))
+				.containsExactly(REQUEST_RETURN);
 	}
 
 	@Test
 	void editingAConfirmedOrderIsRefused() {
-		assertRefused(ErrorCode.ORDER_NOT_EDITABLE, () -> policy.requireOwnerCan(order(OrderStatus.CONFIRMED), EDIT, false));
+		assertRefused(ErrorCode.ORDER_NOT_EDITABLE, () -> policy.requireOwnerCan(order(OrderStatus.CONFIRMED), EDIT, Set.of()));
 	}
 
 	@Test
 	void cancellingADeliveredOrderIsRefused() {
 		Order order = delivered(OrderType.PRODUCT, NOW);
-		assertRefused(ErrorCode.INVALID_STATUS_TRANSITION, () -> policy.requireOwnerCan(order, CANCEL, false));
+		assertRefused(ErrorCode.INVALID_STATUS_TRANSITION, () -> policy.requireOwnerCan(order, CANCEL, Set.of()));
 	}
 
 	// --- Admins ----------------------------------------------------------------

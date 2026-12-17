@@ -34,6 +34,7 @@ public enum ErrorCode {
     RETURN_NOT_ALLOWED(HttpStatus.CONFLICT, "Return not allowed"),
     RETURN_WINDOW_CLOSED(HttpStatus.CONFLICT, "Return period is over"),
     RETURN_ALREADY_PENDING(HttpStatus.CONFLICT, "A return request is already pending"),
+    RETURN_ALREADY_ACCEPTED(HttpStatus.CONFLICT, "A return was already accepted"),
     USER_NOT_ACTIVE(HttpStatus.CONFLICT, "User not active"),
 
     // 500

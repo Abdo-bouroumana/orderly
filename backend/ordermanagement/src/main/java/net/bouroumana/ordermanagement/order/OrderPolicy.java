@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import net.bouroumana.ordermanagement.auth.AuthenticatedUser;
 import net.bouroumana.ordermanagement.common.error.BusinessException;
 import net.bouroumana.ordermanagement.common.error.ErrorCode;
+import net.bouroumana.ordermanagement.returnrequest.ReturnRequestStatus;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
@@ -32,7 +33,8 @@ public class OrderPolicy {
 
     // --- What the owner can do -------------------------------------------------------
 
-    public Set<OrderAction> ownerActions(Order order, boolean hasPendingReturn) {
+    /** returns: the statuses of the return requests this order already has. */
+    public Set<OrderAction> ownerActions(Order order, Set<ReturnRequestStatus> returns) {
         Set<OrderAction> actions = EnumSet.noneOf(OrderAction.class);
         if (canEdit(order)) {
             actions.add(OrderAction.EDIT);
@@ -40,13 +42,13 @@ public class OrderPolicy {
         if (canCancel(order)) {
             actions.add(OrderAction.CANCEL);
         }
-        if (returnRefusal(order, hasPendingReturn).isEmpty()) {
+        if (returnRefusal(order, returns).isEmpty()) {
             actions.add(OrderAction.REQUEST_RETURN);
         }
         return actions;
     }
 
-    public void requireOwnerCan(Order order, OrderAction action, boolean hasPendingReturn) {
+    public void requireOwnerCan(Order order, OrderAction action, Set<ReturnRequestStatus> returns) {
         switch (action) {
             case EDIT -> {
                 if (!canEdit(order)) {
@@ -59,7 +61,7 @@ public class OrderPolicy {
                 }
             }
             case REQUEST_RETURN -> {
-                Optional<ErrorCode> refusal = returnRefusal(order, hasPendingReturn);
+                Optional<ErrorCode> refusal = returnRefusal(order, returns);
                 if (refusal.isPresent()) {
                     throw new BusinessException(refusal.get(), returnRefusalDetail(refusal.get()));
                 }
@@ -141,14 +143,17 @@ public class OrderPolicy {
     }
 
     /** Why a return can't be requested, or empty if it can (RET-01, RET-05). */
-    private Optional<ErrorCode> returnRefusal(Order order, boolean hasPendingReturn) {
+    private Optional<ErrorCode> returnRefusal(Order order, Set<ReturnRequestStatus> returns) {
         if (order.getType() != OrderType.PRODUCT || order.getStatus() != OrderStatus.DELIVERED) {
             return Optional.of(ErrorCode.RETURN_NOT_ALLOWED);
+        }
+        if (returns.contains(ReturnRequestStatus.ACCEPTED)) {
+            return Optional.of(ErrorCode.RETURN_ALREADY_ACCEPTED);
         }
         if (!Instant.now(clock).isBefore(returnWindowEndsAt(order))) {
             return Optional.of(ErrorCode.RETURN_WINDOW_CLOSED);
         }
-        if (hasPendingReturn) {
+        if (returns.contains(ReturnRequestStatus.PENDING)) {
             return Optional.of(ErrorCode.RETURN_ALREADY_PENDING);
         }
         return Optional.empty();
@@ -159,6 +164,7 @@ public class OrderPolicy {
             case RETURN_NOT_ALLOWED -> "Returns are only possible for delivered products.";
             case RETURN_WINDOW_CLOSED -> "Returns are only possible within 7 days of delivery.";
             case RETURN_ALREADY_PENDING -> "A return request is already pending for this order.";
+            case RETURN_ALREADY_ACCEPTED -> "A return was already accepted for this order.";
             default -> code.getTitle();
         };
     }

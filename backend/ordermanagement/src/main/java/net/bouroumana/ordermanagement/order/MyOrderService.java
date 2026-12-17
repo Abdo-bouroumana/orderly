@@ -78,7 +78,7 @@ public class MyOrderService {
     @Transactional
     public OrderDetails update(AuthenticatedUser me, Long id, OrderRequests.Update request) {
         Order order = findMine(me, id);
-        orderPolicy.requireOwnerCan(order, OrderAction.EDIT, false);
+        orderPolicy.requireOwnerCan(order, OrderAction.EDIT, Set.of());
         Map<String, Object> changes = applyUpdate(order, request);
         if (changes != null) {
             auditService.record(order.getUser(), AuditAction.ORDER_EDITED, AuditTargetType.ORDER, id, changes);
@@ -90,7 +90,7 @@ public class MyOrderService {
     @Transactional
     public OrderDetails cancel(AuthenticatedUser me, Long id, OrderRequests.Cancel request) {
         Order order = findMine(me, id);
-        orderPolicy.requireOwnerCan(order, OrderAction.CANCEL, false);
+        orderPolicy.requireOwnerCan(order, OrderAction.CANCEL, Set.of());
         String reason = request == null ? null : request.reason();
         OrderStatus from = order.getStatus();
 
