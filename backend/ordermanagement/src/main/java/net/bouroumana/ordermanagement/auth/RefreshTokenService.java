@@ -18,7 +18,9 @@ import java.util.UUID;
 /**
  * Sessions: one login on one device is one "family" of refresh tokens.
  * Each refresh replaces the token by the next one of the same family (rotation),
- * and an already-used token presented again means it was copied (theft detection).
+ * and an already-used token presented again means it was copied (theft detection), except
+ * during a few seconds: when a page is reloaded twice very fast, the browser never receives the
+ * new cookie of the first reload, and honestly sends the old one again.
  * Only the SHA-256 hash of a token is stored: a database leak doesn't give usable tokens.
  */
 @Slf4j
@@ -59,8 +61,9 @@ public class RefreshTokenService {
 
         User user = current.getUser();
 
-        if (current.getUsedAt() != null) {
-            // Already exchanged once: someone kept a copy. End every session of this user.
+        boolean usedBefore = current.getUsedAt() != null;
+        if (usedBefore && !current.getUsedAt().plus(sessionProperties.reuseGrace()).isAfter(now)) {
+            // Exchanged long ago: someone kept a copy. End every session of this user.
             log.warn("Reused refresh token for user {}: revoking all their sessions", user.getId());
             revokeAllSessions(user);
             throw sessionEnded();
@@ -71,7 +74,17 @@ public class RefreshTokenService {
             throw sessionEnded();
         }
 
-        current.setUsedAt(now);
+        if (usedBefore) {
+            // The token that replaced this one is taken as lost. Marked as used, so the session
+            // keeps a single valid token: if someone does have the lost one, presenting it
+            // after the grace period is detected as a theft. The first usedAt doesn't change:
+            // reusing a token never makes its grace period longer.
+            refreshTokenRepository.findByFamilyIdAndRevokedAtIsNull(current.getFamilyId()).stream()
+                    .filter(token -> token.getUsedAt() == null)
+                    .forEach(token -> token.setUsedAt(now));
+        } else {
+            current.setUsedAt(now);
+        }
         // Same family, same end: rotating never makes a session last longer
         IssuedRefreshToken next = issue(user, current.getFamilyId(), current.getExpiresAt());
         return new Rotation(user, next);

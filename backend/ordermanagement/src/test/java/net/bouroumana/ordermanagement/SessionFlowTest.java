@@ -174,6 +174,7 @@ class SessionFlowTest {
 		String laptopFirst = refreshCookie(login(user).andReturn());
 		String laptopSecond = refreshCookie(refresh(laptopFirst).andReturn());
 		String phone = refreshCookie(login(user).andReturn());   // a second device
+		letTheGracePeriodPass(user);
 
 		// Someone presents the already-used first token: it was copied
 		refresh(laptopFirst)
@@ -184,6 +185,61 @@ class SessionFlowTest {
 		refresh(laptopSecond).andExpect(status().isUnauthorized());
 		refresh(phone).andExpect(status().isUnauthorized());
 		assertThat(activeTokens(user)).isEmpty();
+	}
+
+	/** Two very fast reloads: the browser never received the cookie of the first one. */
+	@Test
+	void aDoubleReloadKeepsTheSession() throws Exception {
+		User user = saveActiveUser();
+		String phone = refreshCookie(login(user).andReturn());
+		String first = refreshCookie(login(user).andReturn());
+
+		refresh(first).andExpect(status().isOk());   // this answer is lost
+		String second = refreshCookie(refresh(first).andExpect(status().isOk()).andReturn());
+
+		// The session goes on, also later, and the other device didn't notice anything
+		letTheGracePeriodPass(user);
+		refresh(second).andExpect(status().isOk());
+		refresh(phone).andExpect(status().isOk());
+	}
+
+	/** A copy used during the grace period isn't refused, but it's found out afterwards. */
+	@Test
+	void aTheftDuringTheGracePeriodIsDetectedLater() throws Exception {
+		User user = saveActiveUser();
+		String stolen = refreshCookie(login(user).andReturn());
+
+		String owner = refreshCookie(refresh(stolen).andReturn());
+		String thief = refreshCookie(refresh(stolen).andExpect(status().isOk()).andReturn());
+		assertThat(allTokens(user)).filteredOn(token -> token.getUsedAt() == null).hasSize(1);
+
+		letTheGracePeriodPass(user);
+		refresh(owner).andExpect(status().isUnauthorized());
+		refresh(thief).andExpect(status().isUnauthorized());
+		assertThat(activeTokens(user)).isEmpty();
+	}
+
+	/** Otherwise, a copy could be kept alive by using it every 9 seconds. */
+	@Test
+	void reusingATokenDoesNotExtendItsGracePeriod() throws Exception {
+		User user = saveActiveUser();
+		String first = refreshCookie(login(user).andReturn());
+		refresh(first).andExpect(status().isOk());
+		moveUsesBack(user, 6);
+		refresh(first).andExpect(status().isOk());
+		moveUsesBack(user, 6);
+
+		refresh(first).andExpect(status().isUnauthorized());   // 12 seconds after its first use
+	}
+
+	@Test
+	void theGracePeriodDoesNotReopenAnEndedSession() throws Exception {
+		User user = saveActiveUser();
+		String first = refreshCookie(login(user).andReturn());
+		String second = refreshCookie(refresh(first).andReturn());
+		logout(second).andExpect(status().isNoContent());
+
+		refresh(first).andExpect(status().isUnauthorized());
 	}
 
 	// --- Sessions end --------------------------------------------------------------
@@ -283,6 +339,18 @@ class SessionFlowTest {
 
 	private ResultActions callMe(String accessToken) throws Exception {
 		return mockMvc.perform(get("/api/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken));
+	}
+
+	private void letTheGracePeriodPass(User user) {
+		moveUsesBack(user, 11);
+	}
+
+	/** As if the tokens of this user had been used that many seconds earlier. */
+	private void moveUsesBack(User user, int seconds) {
+		jdbcTemplate.update("""
+				UPDATE refresh_tokens
+				SET created_at = created_at - make_interval(secs => ?), used_at = used_at - make_interval(secs => ?)
+				WHERE user_id = ?""", seconds, seconds, user.getId());
 	}
 
 	private static MockHttpServletRequestBuilder withCookie(MockHttpServletRequestBuilder request, String token) {
