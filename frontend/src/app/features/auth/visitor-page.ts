@@ -9,12 +9,14 @@ import { Component } from '@angular/core';
       class="bg-primary flex flex-col justify-between gap-5 px-6 py-8 text-white lg:w-[46.5%] lg:p-12"
     >
       <div class="flex items-center gap-3 text-lg font-semibold tracking-tight">
-        <span
-          class="flex size-8 items-center justify-center rounded-md bg-white font-bold text-neutral-950 lg:size-9"
-          aria-hidden="true"
-          >G</span
-        >
-        GestionApp
+        <img
+          src="/assets/logo-reverse.png"
+          alt=""
+          width="210"
+          height="256"
+          class="h-9 w-auto lg:h-11"
+        />
+        Orderly
       </div>
       <p
         class="max-w-[440px] text-xl leading-[1.3] font-semibold tracking-tight lg:text-4xl lg:leading-[1.15]"
