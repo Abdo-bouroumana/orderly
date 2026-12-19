@@ -21,10 +21,10 @@ public class AccountEmails {
     private final EmailProperties properties;
 
     public void sendInvitation(User user, String rawToken) {
-        events.publishEvent(new EmailRequested(user.getEmail(), "You're invited to GestionApp", """
+        events.publishEvent(new EmailRequested(user.getEmail(), "You're invited to Orderly", """
                 Hello %s,
 
-                An account has been created for you on GestionApp.
+                An account has been created for you on Orderly.
                 Choose your password here (the link works once, for 72 hours):
 
                 %s
@@ -34,10 +34,10 @@ public class AccountEmails {
     }
 
     public void sendPasswordReset(User user, String rawToken) {
-        events.publishEvent(new EmailRequested(user.getEmail(), "Reset your GestionApp password", """
+        events.publishEvent(new EmailRequested(user.getEmail(), "Reset your Orderly password", """
                 Hello %s,
 
-                Someone asked to reset the password of your GestionApp account.
+                Someone asked to reset the password of your Orderly account.
                 Choose a new password here (the link works once, for 1 hour):
 
                 %s

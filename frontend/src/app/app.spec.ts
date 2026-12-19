@@ -34,6 +34,6 @@ describe('App', () => {
     const app = TestBed.createComponent(App);
     TestBed.inject(Router).initialNavigation(); // a real start does this by itself
     await eventually(() => expect(app.nativeElement.textContent).toContain('Ali Benali'));
-    expect(TestBed.inject(Title).getTitle()).toBe('My orders · GestionApp');
+    expect(TestBed.inject(Title).getTitle()).toBe('My orders · Orderly');
   });
 });

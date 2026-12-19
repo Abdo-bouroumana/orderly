@@ -43,7 +43,7 @@ final class NotificationMessages {
             case RETURN_DECIDED -> "Your return request was reviewed";
             case ORDER_TO_REVIEW -> "New order to review";
             case RETURN_TO_REVIEW -> "New return request to review";
-            case ACCOUNT_CHANGED -> "Your GestionApp account was changed";
+            case ACCOUNT_CHANGED -> "Your Orderly account was changed";
         };
     }
 

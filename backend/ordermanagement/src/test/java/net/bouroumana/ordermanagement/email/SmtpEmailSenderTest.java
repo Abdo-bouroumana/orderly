@@ -32,7 +32,7 @@ class SmtpEmailSenderTest {
 		mailSender.setHost(MAILPIT.getHost());
 		mailSender.setPort(MAILPIT.getMappedPort(1025));
 		EmailSender sender = new SmtpEmailSender(mailSender,
-				new EmailProperties("no-reply@gestionapp.local", "http://localhost:4200"));
+				new EmailProperties("no-reply@orderly.local", "http://localhost:4200"));
 
 		sender.send("ali@test.local", "Your order has a new status", "Your order \"Chaise été\" was confirmed.");
 
@@ -41,7 +41,7 @@ class SmtpEmailSenderTest {
 						.formatted(MAILPIT.getHost(), MAILPIT.getMappedPort(8025)))).build(),
 				HttpResponse.BodyHandlers.ofString()).body();
 		assertThat(JsonPath.<Integer>read(inbox, "$.messages.length()")).isEqualTo(1);
-		assertThat(JsonPath.<String>read(inbox, "$.messages[0].From.Address")).isEqualTo("no-reply@gestionapp.local");
+		assertThat(JsonPath.<String>read(inbox, "$.messages[0].From.Address")).isEqualTo("no-reply@orderly.local");
 		assertThat(JsonPath.<String>read(inbox, "$.messages[0].To[0].Address")).isEqualTo("ali@test.local");
 		assertThat(JsonPath.<String>read(inbox, "$.messages[0].Subject")).isEqualTo("Your order has a new status");
 		assertThat(JsonPath.<String>read(inbox, "$.messages[0].Snippet")).contains("Chaise été");

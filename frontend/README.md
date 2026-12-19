@@ -1,4 +1,4 @@
-# GestionApp frontend
+# Orderly frontend
 
 Angular 22, Tailwind CSS 4 and [spartan-ui](https://www.spartan.ng).
 

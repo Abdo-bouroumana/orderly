@@ -105,7 +105,7 @@ public class NotificationListener {
 
                 %s
 
-                Open GestionApp: %s
+                Open Orderly: %s
                 """.formatted(recipient.getFirstName(), NotificationMessages.message(type, data),
                 emailProperties.frontendUrl())));
     }

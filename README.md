@@ -1,4 +1,4 @@
-# Order Management System (GestionApp)
+# Orderly
 
 An internal web application where employees order products or services for their office, and administrators review the orders, handle return requests and manage employee accounts.
 

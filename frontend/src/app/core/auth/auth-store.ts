@@ -96,9 +96,7 @@ export class AuthStore {
   private async sendRefresh(): Promise<string> {
     const send = () => firstValueFrom(this.http.post<TokenResponse>('/api/auth/refresh', null));
     const response =
-      'locks' in navigator
-        ? await navigator.locks.request('gestionapp-refresh', send)
-        : await send();
+      'locks' in navigator ? await navigator.locks.request('orderly-refresh', send) : await send();
     this.token = response.accessToken;
     return response.accessToken;
   }
