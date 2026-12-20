@@ -8,16 +8,13 @@ import { Component } from '@angular/core';
     <aside
       class="bg-primary flex flex-col justify-between gap-5 px-6 py-8 text-white lg:w-[46.5%] lg:p-12"
     >
-      <div class="flex items-center gap-3 text-lg font-semibold tracking-tight">
-        <img
-          src="/assets/logo-reverse.png"
-          alt=""
-          width="210"
-          height="256"
-          class="h-9 w-auto lg:h-11"
-        />
-        Orderly
-      </div>
+      <img
+        src="/assets/logo-reverse.png"
+        alt="Orderly"
+        width="508"
+        height="160"
+        class="h-10 w-auto self-start lg:h-12"
+      />
       <p
         class="max-w-[440px] text-xl leading-[1.3] font-semibold tracking-tight lg:text-4xl lg:leading-[1.15]"
       >

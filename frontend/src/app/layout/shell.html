@@ -6,13 +6,17 @@
     >
       <a
         routerLink="/"
-        class="flex min-w-0 items-center gap-2.5 font-semibold"
+        class="block overflow-hidden group-data-[collapsible=icon]:w-7"
         (click)="sidebar.setOpenMobile(false)"
       >
-        <img src="/assets/logo.png" alt="" width="210" height="256" class="h-7 w-auto shrink-0" />
-        <span class="text-[15px] tracking-tight group-data-[collapsible=icon]:sr-only"
-          >Orderly</span
-        >
+        <!-- Collapsed menu: the link is only as wide as the "O", which hides the other letters -->
+        <img
+          src="/assets/logo.png"
+          alt="Orderly"
+          width="508"
+          height="160"
+          class="h-7 w-auto max-w-none"
+        />
       </a>
       @if (sidebar.isMobile()) {
         <button
