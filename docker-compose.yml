@@ -15,9 +15,9 @@ services:
       # Read by database/init/01-create-app-user.sh on the first start
       DB_APP_USER: ${DB_APP_USER}
       DB_APP_PASSWORD: ${DB_APP_PASSWORD}
-    ports:
+    #ports:
       # Only reachable from this computer, not from the network
-      - "127.0.0.1:${DB_PORT:-5432}:5432"
+     # - "127.0.0.1:${DB_PORT:-5432}:5432"
     volumes:
       # Since PostgreSQL 18 the volume is mounted on /var/lib/postgresql (not .../data)
       - postgres-data:/var/lib/postgresql
@@ -57,6 +57,49 @@ services:
     ports:
       - "127.0.0.1:${MAIL_PORT:-1025}:1025"   # SMTP, used by the backend
       - "127.0.0.1:8025:8025"                  # web interface
+
+  backend:
+    profiles: ["app"]
+    build: ./backend/ordermanagement
+    image: orderly-backend:dev
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB}
+      DB_APP_USER: ${DB_APP_USER}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      FOUNDER_FIRST_NAME: ${FOUNDER_FIRST_NAME}
+      FOUNDER_LAST_NAME: ${FOUNDER_LAST_NAME}
+      FOUNDER_EMAIL: ${FOUNDER_EMAIL}
+      FOUNDER_PASSWORD_HASH: ${FOUNDER_PASSWORD_HASH}
+      JWT_SECRET: ${JWT_SECRET}
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+
+      FRONTEND_URL: http://localhost:8081
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  frontend:
+    profiles: ["app"]
+    build: ./frontend
+    image: orderly-frontend:dev
+    ports:
+      - "127.0.0.1:8081:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
 
 volumes:
   postgres-data:
