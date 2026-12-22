@@ -16,4 +16,4 @@ COPY --from=build /app/target/ordermanagement-0.0.1-SNAPSHOT.jar app.jar
 USER orderly
 
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "app.jar"]
