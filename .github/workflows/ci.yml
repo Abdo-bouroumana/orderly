@@ -56,7 +56,7 @@ jobs:
   images:
     name: Image (${{ matrix.name }})
     needs: [frontend, backend]
-    if: github.event_name = 'push'
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
