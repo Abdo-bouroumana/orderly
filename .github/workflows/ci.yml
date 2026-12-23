@@ -61,7 +61,7 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
-      package: write
+      packages: write
     strategy:
       matrix:
         include:
