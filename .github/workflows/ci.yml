@@ -5,7 +5,7 @@ on:
   pull_request:
   
 concurrency:
-  group: ci-{{ github.ref }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -28,7 +28,7 @@ jobs:
           java-version: 21
           cache: maven
       - name: Build and run the tests
-        run: ./mvnw -B clean package
+        run: ./mvnw -B verify
   
   frontend:
     name: Frontend (test and build)
