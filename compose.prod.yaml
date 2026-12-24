@@ -1,5 +1,6 @@
 # Production: the whole app on one server.
-#   docker compose -f compose.prod.yaml --env-file prod.env up -d --build
+#   docker compose -f compose.prod.yaml --env-file prod.env up pull
+#   docker compose -f compose.prod.yaml --env-file prod.env up -d
 name: orderly
 
 # Shared by every service: keep at most 3 log files of 10 MB each, so logs never fill the disk
@@ -32,7 +33,7 @@ services:
 
   backend:
     build: ./backend/ordermanagement
-    image: orderly-backend:latest
+    image: ghcr.io/abdo-bouroumana/orderly-backend:${IMAGE_TAG:-latest}
     restart: unless-stopped
     environment:
       DB_HOST: postgres
@@ -70,7 +71,7 @@ services:
 
   frontend:
     build: ./frontend
-    image: orderly-frontend:latest
+    image: ghcr.io/abdo-bouroumana/orderly-frontend:${IMAGE_TAG:-latest}
     restart: unless-stopped
     ports:
       - "${HTTP_PORT:-80}:8080"
