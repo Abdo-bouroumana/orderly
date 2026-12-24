@@ -1,5 +1,5 @@
 # Production: the whole app on one server.
-#   docker compose -f compose.prod.yaml --env-file prod.env up pull
+#   docker compose -f compose.prod.yaml --env-file prod.env pull
 #   docker compose -f compose.prod.yaml --env-file prod.env up -d
 name: orderly
 
@@ -32,7 +32,6 @@ services:
     logging: *logging
 
   backend:
-    build: ./backend/ordermanagement
     image: ghcr.io/abdo-bouroumana/orderly-backend:${IMAGE_TAG:-latest}
     restart: unless-stopped
     environment:
@@ -70,7 +69,6 @@ services:
     logging: *logging
 
   frontend:
-    build: ./frontend
     image: ghcr.io/abdo-bouroumana/orderly-frontend:${IMAGE_TAG:-latest}
     restart: unless-stopped
     ports:
