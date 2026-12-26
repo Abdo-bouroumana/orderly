@@ -53,6 +53,10 @@ services:
       MAIL_LOCALHOST: ${PUBLIC_HOST:?PUBLIC_HOST is not set}
       FRONTEND_URL: ${PUBLIC_URL:?PUBLIC_URL is not set}
       API_DOCS_ENABLED: "false"
+      MAIL_USERNAME: ${MAIL_USERNAME:?MAIL_USERNAME is not set}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:?MAIL_PASSWORD is not set}
+      MAIL_SMTP_AUTH: "true"
+      MAIL_STARTTLS: "true"
     depends_on:
       postgres:
         condition: service_healthy
