@@ -95,7 +95,7 @@ jobs:
   
   deploy:
     name: Deploy to Production
-    needs: [frontend, backend]
+    needs: [images]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -114,9 +114,11 @@ jobs:
           KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
           install -m 700 -d ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf '%s\n' "$KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
+          # Fails right here if the pinned host key is invalid, and prints its fingerprint in the log
+          ssh-keygen -lf ~/.ssh/known_hosts
       - name: Deploy this commit
         run: >
           ssh -i ~/.ssh/deploy_key

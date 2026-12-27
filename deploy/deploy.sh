@@ -1,4 +1,7 @@
 #!/bin/bash
+# Deploys one commit. Run only through the GitHub Actions SSH key
+# (forced command in /home/deploy/.ssh/authorized_keys).
+# The client must ask for exactly:  deploy <40-character commit SHA>
 set -euo pipefail
 
 read -r action sha extra <<< "${SSH_ORIGINAL_COMMAND:-}"
