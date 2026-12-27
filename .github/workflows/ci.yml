@@ -121,7 +121,7 @@ jobs:
         run: >
           ssh -i ~/.ssh/deploy_key
           -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes
-          deploy@${{ vars.DEPLOY_HOST }} "deploy ${{ ??? }}"
+          deploy@${{ vars.DEPLOY_HOST }} "deploy ${{ github.sha }}"
 
       - name: Check the site answers
         run: curl -fsS --retry 5 --retry-delay 5 -o /dev/null https://orderly.bouroumana.dev/
