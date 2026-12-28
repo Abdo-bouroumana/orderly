@@ -91,35 +91,10 @@ publish that port. To use Swagger, run the backend from your IDE or temporarily 
 
 ## Production
 
+Deployed at <https://orderly.bouroumana.dev> on an AWS Lightsail server with Docker Compose. Every push to
+`main` that passes the tests is built, published to ghcr.io and deployed automatically by GitHub Actions.
+
 ```
 browser ──HTTPS──▶ Caddy (80/443, Let's Encrypt) ──▶ Nginx frontend ──/api──▶ Spring Boot ──▶ PostgreSQL
                                                                                    └──SMTP 587 + STARTTLS──▶ Resend
 ```
-
-- One AWS Lightsail server (Ubuntu 24.04, 2 GB) runs the stack from `compose.prod.yaml` in `/opt/orderly`.
-  Only ports 22, 80 and 443 are open. The database is reachable only from the backend.
-- Every push to `main`: tests → images `ghcr.io/abdo-bouroumana/orderly-{backend,frontend}` tagged with the
-  commit SHA (and `latest`) → the `deploy` job connects over SSH with a key that can only run
-  `deploy/deploy.sh <sha>` → `docker compose up -d --wait`.
-- Secrets live only in `/opt/orderly/prod.env` on the server and in the GitHub `production` environment, never
-  in git. `prod.env.example` lists them.
-
-### Day-to-day operations
-
-On the server, as the `deploy` user, `dc` stands for
-`docker compose -f /opt/orderly/compose.prod.yaml --env-file /opt/orderly/prod.env` (an alias in `~/.bashrc`).
-
-| Task | How |
-|---|---|
-| Which version is running? | `cat /opt/orderly/DEPLOYED_SHA`, or `dc ps` (the image tag is the commit SHA) |
-| State and logs | `dc ps`, `dc logs --tail 100 backend`, `docker stats --no-stream` |
-| Roll back | Re-run the `deploy` job of an older successful run in GitHub Actions. That run's SHA is deployed again |
-| Change `compose.prod.yaml`, `Caddyfile` or `deploy.sh` | Not shipped by the deploy job: copy the file to `/opt/orderly` with `scp`, then `dc up -d` (for the Caddyfile: `dc exec caddy caddy reload --config /etc/caddy/Caddyfile`) |
-| Change a database password | First `ALTER ROLE … PASSWORD …` in the database, then `prod.env`, then `dc up -d`. The variables only apply to an empty database |
-| Renew the ghcr.io pull token | New classic token with `read:packages` only, then `docker login ghcr.io` as `deploy` |
-| Never | `dc down -v`: it deletes the database and the certificates |
-
-## Status
-
-Phases 0 to 12 of the rebuild roadmap are done: design, database, backend, security, features, tests,
-frontend, containers, CI/CD and deployment. Still to do: database backups, monitoring and end-to-end tests.
